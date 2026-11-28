@@ -1,0 +1,108 @@
+export type CompetitorCategory = "Direct" | "Indirect" | "Emerging";
+export type FeatureStatus = "Yes" | "No" | "Partial";
+
+export interface CompetitorProfile {
+  name: string;
+  url: string;
+  category: CompetitorCategory;
+  target_icp: string;
+  positioning: string;
+  pricing_model: string;
+  strengths: string[];
+  weaknesses: string[];
+  winning_angle: string;
+}
+
+export interface ComparisonFeature {
+  feature: string;
+  category: string;
+  description: string;
+  user_product: FeatureStatus;
+  competitors: Record<string, FeatureStatus>; // Keyed by competitor name
+  notes?: string;
+}
+
+export interface ComparisonMatrix {
+  features: ComparisonFeature[]; // At least 8 key tech features
+}
+
+export interface CPMFactor {
+  factor: string;
+  weight: number; // e.g. 0.20, sum of all 6 weights = 1.00
+  user_score: number; // 1 to 4 (1 = Major Weakness, 2 = Minor Weakness, 3 = Minor Strength, 4 = Major Strength)
+  user_weighted_score: number;
+  competitor_scores: Record<
+    string,
+    {
+      rating: number; // 1 to 4
+      weighted_score: number;
+    }
+  >;
+  rationale: string;
+}
+
+export interface CPMScorecard {
+  factors: CPMFactor[]; // Exactly 6 Key Success Factors
+  totals: {
+    user_total: number;
+    competitor_totals: Record<string, number>; // Keyed by competitor name
+  };
+  winner: string;
+  insights: string;
+}
+
+export interface Battlecard {
+  competitor_name: string;
+  competitor_url: string;
+  trap_question: string; // Question to guide prospect to competitor's blind spot
+  landmine_question: string; // Question planting doubt about competitor limits/pricing
+  proof_point: string; // Quantifiable case study angle or metric
+  objection_script: string; // Turn-by-turn counter script
+  quick_pitch: string; // 1-sentence elevator killshot
+  when_we_win: string[];
+  when_they_win: string[];
+}
+
+export interface UserProductProfile {
+  name: string;
+  url: string;
+  positioning: string;
+  target_icp: string;
+  key_differentiators: string[];
+}
+
+export interface AnalysisResponse {
+  id: string;
+  analyzed_at: string;
+  user_product: UserProductProfile;
+  competitors: CompetitorProfile[];
+  comparison_matrix: ComparisonMatrix;
+  cpm_scores: CPMScorecard;
+  battlecards: Battlecard[];
+  executive_summary: string;
+  strategic_recommendations: string[];
+}
+
+export interface AnalysisRequest {
+  userUrl: string;
+  userDescription?: string;
+  competitorUrls: string[];
+}
+
+export interface ScrapedPageResult {
+  url: string;
+  cleanUrl: string;
+  domain: string;
+  title?: string;
+  content: string;
+  success: boolean;
+  error?: string;
+}
+
+export interface SavedReportMeta {
+  id: string;
+  timestamp: string;
+  userUrl: string;
+  userProductName: string;
+  competitorNames: string[];
+}
