@@ -15,6 +15,8 @@ import {
   parseStrictJsonResponse,
 } from "@/lib/ai/sanitizer";
 
+const PROVIDER_TIMEOUT_MS = 45000;
+
 function buildDefaultModels(
   envModel: string | undefined,
   primaryDefault: string,
@@ -29,7 +31,7 @@ function buildDefaultModels(
 }
 
 export function getGeminiModels(): string[] {
-  return buildDefaultModels(process.env.GEMINI_MODEL, "gemini-4-hydrogen", [
+  return buildDefaultModels(process.env.GEMINI_MODEL, "gemini-2.5-flash", [
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
     "gemini-3.1-flash-lite",
@@ -39,23 +41,23 @@ export function getGeminiModels(): string[] {
 }
 
 export function getAnthropicModels(): string[] {
-  return buildDefaultModels(process.env.ANTHROPIC_MODEL, "claude-sonnet-5-5", [
-    "claude-sonnet-4-5",
-    "claude-sonnet-4-20250514",
-    "claude-3-7-sonnet-latest",
-    "claude-3-5-sonnet-latest",
-  ]);
+  return buildDefaultModels(
+    process.env.ANTHROPIC_MODEL,
+    "claude-3-5-haiku-latest",
+    [
+      "claude-sonnet-4-5",
+      "claude-3-7-sonnet-latest",
+      "claude-sonnet-4-20250514",
+      "claude-3-5-sonnet-latest",
+    ]
+  );
 }
 
 export function getOpenAIModels(): string[] {
-  return buildDefaultModels(process.env.OPENAI_MODEL, "gpt-6.2-sol", [
-    "gpt-4o-mini",
-    "gpt-4o",
-  ]);
+  return buildDefaultModels(process.env.OPENAI_MODEL, "gpt-4o-mini", ["gpt-4o"]);
 }
 
 const PREFERRED_OPENAI_MODEL_ORDER = [
-  "gpt-6.2-sol",
   "gpt-4o-mini",
   "gpt-4o",
   "gpt-oss-120b",
@@ -126,12 +128,66 @@ function isLocalUrl(url?: string): boolean {
   );
 }
 
-function sanitizeEnvUrl(url?: string): string | undefined {
-  if (!url) return undefined;
-  if (process.env.VERCEL === "1" && isLocalUrl(url)) {
+/**
+ * Validates that rawBaseUrl is an explicit, non-empty http:// or https:// URL
+ * (never returns "" or invalid strings, and strips localhost URLs on Vercel).
+ */
+function resolveValidBaseUrl(raw?: string): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
     return undefined;
   }
-  return url;
+  if (process.env.VERCEL === "1" && isLocalUrl(trimmed)) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return undefined;
+    }
+    return trimmed.replace(/\/+$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Extracts real diagnostic details from SDK / network errors instead of opaque "Connection error".
+ */
+function formatProviderError(providerLabel: string, err: unknown): Error {
+  if (!(err instanceof Error)) {
+    return new Error(`${providerLabel} error: ${String(err)}`);
+  }
+
+  const anyErr = err as Error & {
+    status?: number;
+    code?: string;
+    type?: string;
+    cause?: unknown;
+  };
+  const cause = anyErr.cause as
+    | (Error & { code?: string; errno?: string | number })
+    | undefined;
+
+  const details: string[] = [];
+  if (anyErr.status !== undefined) details.push(`status=${anyErr.status}`);
+  if (anyErr.code) details.push(`code=${anyErr.code}`);
+  if (anyErr.type) details.push(`type=${anyErr.type}`);
+  if (cause?.code && cause.code !== anyErr.code) details.push(`causeCode=${cause.code}`);
+  if (cause?.message && cause.message !== anyErr.message) {
+    details.push(`cause=${cause.message}`);
+  }
+
+  const detailSuffix = details.length > 0 ? ` [${details.join(", ")}]` : "";
+  const formatted = new Error(`${anyErr.message}${detailSuffix}`) as Error & {
+    status?: number;
+    code?: string;
+    cause?: unknown;
+  };
+  formatted.status = anyErr.status;
+  formatted.code = anyErr.code;
+  formatted.cause = anyErr.cause;
+  return formatted;
 }
 
 export function deriveGatewayUrls(rawBaseUrl: string): DerivedGatewayEndpoints {
@@ -176,9 +232,10 @@ async function fetchGatewayModels(
   apiKey: string,
   timeoutMs = 800
 ): Promise<{ reachable: boolean; models: DiscoveredModel[] }> {
-  const { modelsUrl } = deriveGatewayUrls(baseUrl);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const validBase = resolveValidBaseUrl(baseUrl);
+  if (!validBase) return { reachable: false, models: [] };
+
+  const { modelsUrl } = deriveGatewayUrls(validBase);
 
   try {
     const res = await fetch(modelsUrl, {
@@ -188,10 +245,9 @@ async function fetchGatewayModels(
         "x-api-key": apiKey,
         Accept: "application/json",
       },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
-    clearTimeout(timer);
 
     if (!res.ok) return { reachable: true, models: [] };
 
@@ -231,7 +287,7 @@ async function fetchGatewayModels(
 
     results.sort((a, b) => {
       const rank = (m: DiscoveredModel) => {
-        if (m.id === "claude-sonnet-5-5") return 1;
+        if (m.id === "claude-3-5-haiku-latest") return 1;
         if (m.id === "claude-sonnet-4-5") return 2;
         if (m.id === "claude-opus-4-5") return 3;
         const idx = PREFERRED_OPENAI_MODEL_ORDER.indexOf(m.id);
@@ -244,7 +300,6 @@ async function fetchGatewayModels(
 
     return { reachable: true, models: results };
   } catch {
-    clearTimeout(timer);
     return { reachable: false, models: [] };
   }
 }
@@ -252,9 +307,9 @@ async function fetchGatewayModels(
 export function getEnvCredentials(override?: LLMConfigOverride) {
   const overrideProvider = override?.provider;
   const overrideKey = override?.apiKey?.trim() || undefined;
-  const overrideBase = override?.baseUrl?.trim() || undefined;
+  const overrideBase = resolveValidBaseUrl(override?.baseUrl);
 
-  const gatewayBase = overrideBase || sanitizeEnvUrl(process.env.BASE_URL?.trim());
+  const gatewayBase = overrideBase || resolveValidBaseUrl(process.env.BASE_URL);
   const gatewayKey = overrideKey || process.env.API_KEY?.trim() || undefined;
 
   const geminiKey =
@@ -269,7 +324,7 @@ export function getEnvCredentials(override?: LLMConfigOverride) {
 
   const directAnthropicBase =
     (overrideProvider === "anthropic" ? overrideBase : undefined) ||
-    sanitizeEnvUrl(process.env.ANTHROPIC_BASE_URL?.trim()) ||
+    resolveValidBaseUrl(process.env.ANTHROPIC_BASE_URL) ||
     undefined;
 
   const directOpenAIKey =
@@ -279,7 +334,7 @@ export function getEnvCredentials(override?: LLMConfigOverride) {
 
   const directOpenAIBase =
     (overrideProvider === "openai" ? overrideBase : undefined) ||
-    sanitizeEnvUrl(process.env.OPENAI_BASE_URL?.trim()) ||
+    resolveValidBaseUrl(process.env.OPENAI_BASE_URL) ||
     undefined;
 
   return {
@@ -426,7 +481,7 @@ export async function runGeminiWithMeta(
     ? [options.model.trim()]
     : getGeminiModels();
 
-  const totalBudgetMs = options?.timeoutMs ?? 25000;
+  const totalBudgetMs = options?.timeoutMs ?? PROVIDER_TIMEOUT_MS;
   const geminiDeadline = Date.now() + totalBudgetMs;
   let lastError: Error | null = null;
 
@@ -436,7 +491,7 @@ export async function runGeminiWithMeta(
     if (remaining < 2000) break;
 
     const perCallTimeout =
-      modelsToTry.length - i > 1 ? Math.min(10000, remaining) : remaining;
+      modelsToTry.length - i > 1 ? Math.min(20000, remaining) : remaining;
 
     try {
       const response = await Promise.race([
@@ -451,7 +506,7 @@ export async function runGeminiWithMeta(
         }),
         new Promise<never>((_, reject) =>
           setTimeout(
-            () => reject(new Error(`Gemini (${model}) request timed out.`)),
+            () => reject(new Error(`Gemini (${model}) request timed out after ${perCallTimeout}ms.`)),
             perCallTimeout
           )
         ),
@@ -461,7 +516,7 @@ export async function runGeminiWithMeta(
       const parsed = parseStrictJsonResponse(rawText);
       return { data: parsed, modelUsed: model };
     } catch (err: unknown) {
-      lastError = err as Error;
+      lastError = formatProviderError(`Gemini(${model})`, err);
       console.warn(`[Gemini Provider] ${model} failed:`, lastError.message);
     }
   }
@@ -471,6 +526,7 @@ export async function runGeminiWithMeta(
 
 /**
  * Runs competitor analysis using Anthropic Claude (@anthropic-ai/sdk).
+ * Only passes baseURL if an explicit valid http(s):// URL is provided.
  */
 export async function runAnthropic(
   prompt: string,
@@ -484,29 +540,40 @@ export async function runAnthropicWithMeta(
   prompt: string,
   options?: ProviderExecutionOptions
 ): Promise<ProviderRunResult> {
-  const apiKey =
-    options?.apiKey?.trim() ||
-    process.env.ANTHROPIC_API_KEY?.trim() ||
-    process.env.API_KEY?.trim();
+  const directKey = process.env.ANTHROPIC_API_KEY?.trim();
+  const explicitKey = options?.apiKey?.trim();
+  const fallbackGatewayKey = process.env.API_KEY?.trim();
+  const apiKey = explicitKey || directKey || fallbackGatewayKey;
 
   if (!apiKey) {
     throw new Error("ANTHROPIC_API_KEY is not configured.");
   }
 
-  const rawBaseUrl =
-    options?.baseUrl?.trim() ||
-    sanitizeEnvUrl(process.env.ANTHROPIC_BASE_URL?.trim()) ||
-    sanitizeEnvUrl(process.env.BASE_URL?.trim());
+  const candidateRawBase =
+    resolveValidBaseUrl(options?.baseUrl) ||
+    resolveValidBaseUrl(process.env.ANTHROPIC_BASE_URL) ||
+    (!directKey && !explicitKey ? resolveValidBaseUrl(process.env.BASE_URL) : undefined);
 
-  const baseURL = rawBaseUrl ? deriveGatewayUrls(rawBaseUrl).rootUrl : undefined;
-  const timeout = options?.timeoutMs ?? 35000;
+  const normalizedBaseUrl = candidateRawBase
+    ? resolveValidBaseUrl(deriveGatewayUrls(candidateRawBase).rootUrl)
+    : undefined;
 
-  const client = new Anthropic({
+  const timeout = options?.timeoutMs ?? PROVIDER_TIMEOUT_MS;
+  const clientConfig: {
+    apiKey: string;
+    baseURL?: string;
+    timeout: number;
+    maxRetries: number;
+  } = {
     apiKey,
-    ...(baseURL ? { baseURL } : {}),
     timeout,
     maxRetries: 0,
-  });
+  };
+  if (normalizedBaseUrl) {
+    clientConfig.baseURL = normalizedBaseUrl;
+  }
+
+  const client = new Anthropic(clientConfig);
 
   const modelsToTry = options?.model?.trim()
     ? [options.model.trim()]
@@ -532,7 +599,7 @@ export async function runAnthropicWithMeta(
       const parsed = parseStrictJsonResponse(text);
       return { data: parsed, modelUsed: model };
     } catch (err: unknown) {
-      lastError = err as Error;
+      lastError = formatProviderError(`Anthropic(${model})`, err);
       console.warn(`[Anthropic Provider] ${model} failed:`, lastError.message);
       if (!isModelNotFoundError(err)) {
         throw lastError;
@@ -545,6 +612,7 @@ export async function runAnthropicWithMeta(
 
 /**
  * Runs competitor analysis using OpenAI (openai SDK) in JSON object mode.
+ * Only passes baseURL if an explicit valid http(s):// URL is provided.
  */
 export async function runOpenAI(
   prompt: string,
@@ -558,35 +626,46 @@ export async function runOpenAIWithMeta(
   prompt: string,
   options?: ProviderExecutionOptions
 ): Promise<ProviderRunResult> {
-  const apiKey =
-    options?.apiKey?.trim() ||
-    process.env.OPENAI_API_KEY?.trim() ||
-    process.env.API_KEY?.trim();
+  const directKey = process.env.OPENAI_API_KEY?.trim();
+  const explicitKey = options?.apiKey?.trim();
+  const fallbackGatewayKey = process.env.API_KEY?.trim();
+  const apiKey = explicitKey || directKey || fallbackGatewayKey;
 
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not configured.");
   }
 
-  const rawBaseUrl =
-    options?.baseUrl?.trim() ||
-    sanitizeEnvUrl(process.env.OPENAI_BASE_URL?.trim()) ||
-    sanitizeEnvUrl(process.env.BASE_URL?.trim());
+  const candidateRawBase =
+    resolveValidBaseUrl(options?.baseUrl) ||
+    resolveValidBaseUrl(process.env.OPENAI_BASE_URL) ||
+    (!directKey && !explicitKey ? resolveValidBaseUrl(process.env.BASE_URL) : undefined);
 
-  const baseURL = rawBaseUrl ? deriveGatewayUrls(rawBaseUrl).v1Url : undefined;
-  const timeout = options?.timeoutMs ?? 35000;
+  const normalizedBaseUrl = candidateRawBase
+    ? resolveValidBaseUrl(deriveGatewayUrls(candidateRawBase).v1Url)
+    : undefined;
 
-  const client = new OpenAI({
+  const timeout = options?.timeoutMs ?? PROVIDER_TIMEOUT_MS;
+  const clientConfig: {
+    apiKey: string;
+    baseURL?: string;
+    timeout: number;
+    maxRetries: number;
+  } = {
     apiKey,
-    ...(baseURL ? { baseURL } : {}),
     timeout,
     maxRetries: 0,
-  });
+  };
+  if (normalizedBaseUrl) {
+    clientConfig.baseURL = normalizedBaseUrl;
+  }
+
+  const client = new OpenAI(clientConfig);
 
   let candidateModels: Array<{ id: string; supportsJsonFormat?: boolean }> = [];
   if (options?.model?.trim()) {
     candidateModels = [{ id: options.model.trim() }];
-  } else if (baseURL && !/api\.openai\.com/i.test(baseURL)) {
-    const catalog = await fetchGatewayModels(baseURL, apiKey, 1500);
+  } else if (normalizedBaseUrl && !/api\.openai\.com/i.test(normalizedBaseUrl)) {
+    const catalog = await fetchGatewayModels(normalizedBaseUrl, apiKey, 1500);
     const openAiCatalog = catalog.models.filter(
       (m) => m.provider === "openai" && m.id !== "auto"
     );
@@ -644,7 +723,7 @@ export async function runOpenAIWithMeta(
       const parsed = parseStrictJsonResponse(rawText);
       return { data: parsed, modelUsed: candidate.id };
     } catch (err: unknown) {
-      lastError = err as Error;
+      lastError = formatProviderError(`OpenAI(${candidate.id})`, err);
       console.warn(`[OpenAI Provider] ${candidate.id} failed:`, lastError.message);
     }
   }
@@ -666,7 +745,7 @@ export async function runAnalysisWithFallback(
   }
 ): Promise<FallbackRouterResult> {
   const override = options?.llmConfig;
-  const deadlineMs = options?.deadlineMs ?? Date.now() + 50000;
+  const deadlineMs = options?.deadlineMs ?? Date.now() + 52000;
   const creds = getEnvCredentials(override);
   const availability = await getConfiguredProviders(override);
 
@@ -704,10 +783,8 @@ export async function runAnalysisWithFallback(
       break;
     }
 
-    const perProviderTimeout =
-      executionOrder.length - idx > 1
-        ? Math.min(22000, remainingMs - 1500)
-        : Math.max(4000, remainingMs - 1000);
+    // Individual 45-second ceiling per provider capped safely within Vercel deadline
+    const perProviderTimeout = Math.min(PROVIDER_TIMEOUT_MS, Math.max(4000, remainingMs - 1000));
 
     const execOpts: ProviderExecutionOptions = {
       timeoutMs: perProviderTimeout,
@@ -747,10 +824,14 @@ export async function runAnalysisWithFallback(
       }
 
       if (providerId === "anthropic") {
+        const useGatewayFallback = !creds.directAnthropicKey && !execOpts.apiKey;
         const res = await runAnthropicWithMeta(prompt, {
           ...execOpts,
           apiKey: execOpts.apiKey || creds.directAnthropicKey || creds.gatewayKey,
-          baseUrl: execOpts.baseUrl || creds.directAnthropicBase || creds.gatewayBase,
+          baseUrl:
+            execOpts.baseUrl ||
+            creds.directAnthropicBase ||
+            (useGatewayFallback ? creds.gatewayBase : undefined),
         });
         return {
           data: res.data,
@@ -760,10 +841,14 @@ export async function runAnalysisWithFallback(
         };
       }
 
+      const useGatewayFallback = !creds.directOpenAIKey && !execOpts.apiKey;
       const res = await runOpenAIWithMeta(prompt, {
         ...execOpts,
         apiKey: execOpts.apiKey || creds.directOpenAIKey || creds.gatewayKey,
-        baseUrl: execOpts.baseUrl || creds.directOpenAIBase || creds.gatewayBase,
+        baseUrl:
+          execOpts.baseUrl ||
+          creds.directOpenAIBase ||
+          (useGatewayFallback ? creds.gatewayBase : undefined),
       });
       return {
         data: res.data,
@@ -772,9 +857,9 @@ export async function runAnalysisWithFallback(
         fallbackTriggered: idx > 0,
       };
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || "Unknown provider error";
-      console.warn(`[AI Router] Provider ${providerId} failed:`, msg);
-      errors.push(`${providerId}: ${msg}`);
+      const formatted = formatProviderError(providerId, err);
+      console.warn(`[AI Router] Provider ${providerId} failed:`, formatted.message);
+      errors.push(`${providerId}: ${formatted.message}`);
     }
   }
 

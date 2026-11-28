@@ -79,7 +79,7 @@ export function buildCompetitorAnalysisPrompt(
 ### COMPETITOR ${i + 1}: ${c.domain} (${c.cleanUrl})
 Status: ${c.success ? "Content extracted successfully" : "Blocked/Protected (Domain evaluation)"}
 Content Snippet:
-${c.content.slice(0, 6000)}
+${c.content.slice(0, 5000)}
 `
     )
     .join("\n---\n");
@@ -91,7 +91,7 @@ URL: ${userUrl}
 Domain: ${userScraped.domain}
 User-Provided Description: ${userDescription || "No manual description provided; infer from extracted page content."}
 Page Content Extracted:
-${userScraped.content.slice(0, 6000)}
+${userScraped.content.slice(0, 5000)}
 
 ## COMPETITORS TO ANALYZE (${competitorScraped.length} competitors):
 ${competitorListSummary}

@@ -1,7 +1,10 @@
 import { ScrapedPageResult } from "@/types";
 
+const MAX_SCRAPED_CHARS = 5000;
+const JINA_TIMEOUT_MS = 8000;
+
 /**
- * Normalizes input URL strings ensuring a valid protocol
+ * Normalizes input URL strings ensuring a valid protocol.
  */
 export function normalizeUrl(input: string): string {
   let trimmed = input.trim();
@@ -18,7 +21,7 @@ export function normalizeUrl(input: string): string {
 }
 
 /**
- * Extracts a friendly domain name from a URL string
+ * Extracts a friendly domain name from a URL string.
  */
 export function extractDomain(inputUrl: string): string {
   try {
@@ -30,9 +33,24 @@ export function extractDomain(inputUrl: string): string {
 }
 
 /**
- * Scrapes a single URL via Jina Reader with fallback handling
+ * Strips excessive whitespace and truncates scraped content to maxChars (keeping hero, features & pricing).
  */
-export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Promise<ScrapedPageResult> {
+function cleanAndTruncateContent(raw: string, maxChars: number = MAX_SCRAPED_CHARS): string {
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, maxChars);
+}
+
+/**
+ * Scrapes a single URL via Jina Reader (8s AbortSignal timeout, 5,000 char cap) with HTML fallback.
+ */
+export async function scrapeUrl(
+  rawUrl: string,
+  timeoutMs: number = JINA_TIMEOUT_MS
+): Promise<ScrapedPageResult> {
   const cleanUrl = normalizeUrl(rawUrl);
   const domain = extractDomain(cleanUrl);
 
@@ -47,11 +65,8 @@ export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Prom
     };
   }
 
-  // 1. Try Jina Reader
+  // 1. Try Jina Reader with AbortSignal.timeout(8000)
   const jinaEndpoint = `https://r.jina.ai/${cleanUrl}`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
     const response = await fetch(jinaEndpoint, {
       method: "GET",
@@ -60,17 +75,14 @@ export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Prom
         "X-Return-Format": "markdown",
         "User-Agent": "BenchMarkr-Competitor-Analysis/1.0 (compatible; research-bot)",
       },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
 
-    clearTimeout(timeoutId);
-
     if (response.ok) {
       const markdown = await response.text();
-      // Sanitize and limit length to reasonable token bounds (~12,000 chars)
-      const cleanMarkdown = markdown.trim().slice(0, 15000);
-      
+      const cleanMarkdown = cleanAndTruncateContent(markdown, MAX_SCRAPED_CHARS);
+
       if (cleanMarkdown.length > 50) {
         return {
           url: rawUrl,
@@ -82,15 +94,11 @@ export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Prom
       }
     }
   } catch (err: unknown) {
-    clearTimeout(timeoutId);
     console.warn(`[Jina Reader warning] Failed scraping ${cleanUrl}:`, (err as Error).message);
   }
 
-  // 2. Fallback: Direct HTML fetch and tag stripping
+  // 2. Fallback: Direct HTML fetch and tag stripping (8s timeout, 5,000 char cap)
   try {
-    const directController = new AbortController();
-    const directTimeout = setTimeout(() => directController.abort(), 8000);
-
     const directResponse = await fetch(cleanUrl, {
       method: "GET",
       headers: {
@@ -98,47 +106,47 @@ export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Prom
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
-      signal: directController.signal,
+      signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
 
-    clearTimeout(directTimeout);
-
     if (directResponse.ok) {
       const html = await directResponse.text();
-      // Extract title
       const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
       const title = titleMatch ? titleMatch[1].trim() : domain;
 
-      // Extract meta description
       const metaDescMatch = html.match(
         /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i
       );
       const description = metaDescMatch ? metaDescMatch[1].trim() : "";
 
-      // Strip scripts, styles, HTML tags
       const text = html
         .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
         .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
         .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 10000);
+        .replace(/<[^>]+>/g, " ");
 
-      if (text.length > 100) {
+      const combined = cleanAndTruncateContent(
+        `Title: ${title}\nDescription: ${description}\n\nContent:\n${text}`,
+        MAX_SCRAPED_CHARS
+      );
+
+      if (combined.length > 100) {
         return {
           url: rawUrl,
           cleanUrl,
           domain,
           title,
-          content: `Title: ${title}\nDescription: ${description}\n\nContent:\n${text}`,
+          content: combined,
           success: true,
         };
       }
     }
   } catch (fallbackErr: unknown) {
-    console.warn(`[Direct fetch warning] Failed fallback for ${cleanUrl}:`, (fallbackErr as Error).message);
+    console.warn(
+      `[Direct fetch warning] Failed fallback for ${cleanUrl}:`,
+      (fallbackErr as Error).message
+    );
   }
 
   // 3. Graceful Fallback if site blocks scraping
@@ -153,7 +161,7 @@ export async function scrapeUrl(rawUrl: string, timeoutMs: number = 15000): Prom
 }
 
 /**
- * Scrapes multiple URLs concurrently in parallel via Promise.all
+ * Scrapes multiple URLs concurrently in parallel via Promise.all.
  */
 export async function fetchAllUrlsInParallel(urls: string[]): Promise<ScrapedPageResult[]> {
   const validUrls = urls.filter((u) => u && typeof u === "string" && u.trim().length > 0);

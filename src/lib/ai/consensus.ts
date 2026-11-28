@@ -687,12 +687,12 @@ export async function runConsensusAnalysis(
   const override = options?.llmConfig;
   const creds = getEnvCredentials(override);
   const availability = await getConfiguredProviders(override);
-  const deadlineMs = options?.deadlineMs ?? Date.now() + 45000;
+  const deadlineMs = options?.deadlineMs ?? Date.now() + 50000;
 
-  // Individual 35-second timeout per provider capped cleanly inside Vercel maxDuration
+  // Individual 45-second timeout per provider capped cleanly inside Vercel maxDuration
   const perProviderTimeout = Math.min(
-    35000,
-    Math.max(8000, deadlineMs - Date.now() - 1200)
+    45000,
+    Math.max(8000, deadlineMs - Date.now() - 1000)
   );
 
   const tasks: Array<{
@@ -712,24 +712,30 @@ export async function runConsensusAnalysis(
   }
 
   if (availability.anthropic) {
+    const useGatewayFallback = !creds.directAnthropicKey;
     tasks.push({
       provider: "anthropic",
       run: () =>
         runAnthropicWithMeta(prompt, {
           apiKey: creds.directAnthropicKey || creds.gatewayKey,
-          baseUrl: creds.directAnthropicBase || creds.gatewayBase,
+          baseUrl:
+            creds.directAnthropicBase ||
+            (useGatewayFallback ? creds.gatewayBase : undefined),
           timeoutMs: perProviderTimeout,
         }),
     });
   }
 
   if (availability.openai) {
+    const useGatewayFallback = !creds.directOpenAIKey;
     tasks.push({
       provider: "openai",
       run: () =>
         runOpenAIWithMeta(prompt, {
           apiKey: creds.directOpenAIKey || creds.gatewayKey,
-          baseUrl: creds.directOpenAIBase || creds.gatewayBase,
+          baseUrl:
+            creds.directOpenAIBase ||
+            (useGatewayFallback ? creds.gatewayBase : undefined),
           timeoutMs: perProviderTimeout,
         }),
     });

@@ -29,7 +29,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   const requestStartMs = Date.now();
-  const requestDeadlineMs = requestStartMs + 56000;
+  const requestDeadlineMs = requestStartMs + 58000;
 
   try {
     const body = (await req.json()) as AnalysisRequest;

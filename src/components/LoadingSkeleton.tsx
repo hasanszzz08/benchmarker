@@ -52,9 +52,9 @@ const STAGES = [
 ];
 
 const PROVIDER_PILLS: Array<{ id: AIProviderId; label: string; modelHint: string }> = [
-  { id: "gemini", label: "Google Gemini", modelHint: "gemini-4-hydrogen" },
-  { id: "anthropic", label: "Anthropic Claude", modelHint: "claude-sonnet-5-5" },
-  { id: "openai", label: "OpenAI", modelHint: "gpt-6.2-sol" },
+  { id: "gemini", label: "Google Gemini", modelHint: "gemini-2.5-flash" },
+  { id: "anthropic", label: "Anthropic Claude", modelHint: "claude-3-5-haiku-latest" },
+  { id: "openai", label: "OpenAI", modelHint: "gpt-4o-mini" },
 ];
 
 export function LoadingSkeleton({
@@ -108,7 +108,7 @@ export function LoadingSkeleton({
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
             <span>
               {isConsensus
-                ? "Parallel Provider Dispatch (35s timeout per engine)"
+                ? "Parallel Provider Dispatch (45s timeout per engine)"
                 : `Active Routing Mode: ${providerMode.toUpperCase()}`}
             </span>
             <span className="font-mono text-indigo-500">Promise.allSettled</span>
