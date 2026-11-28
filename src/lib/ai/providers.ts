@@ -165,17 +165,39 @@ function formatProviderError(providerLabel: string, err: unknown): Error {
     type?: string;
     cause?: unknown;
   };
-  const cause = anyErr.cause as
-    | (Error & { code?: string; errno?: string | number })
-    | undefined;
 
   const details: string[] = [];
   if (anyErr.status !== undefined) details.push(`status=${anyErr.status}`);
   if (anyErr.code) details.push(`code=${anyErr.code}`);
   if (anyErr.type) details.push(`type=${anyErr.type}`);
-  if (cause?.code && cause.code !== anyErr.code) details.push(`causeCode=${cause.code}`);
-  if (cause?.message && cause.message !== anyErr.message) {
-    details.push(`cause=${cause.message}`);
+
+  // Walk nested err.cause chain (e.g. OpenAI APIConnectionError -> TypeError: fetch failed -> AggregateError/ECONNREFUSED)
+  let currentCause: unknown = anyErr.cause;
+  let lastCauseMsg = "";
+  for (let depth = 0; depth < 4 && currentCause; depth++) {
+    const c = currentCause as {
+      code?: string;
+      message?: string;
+      cause?: unknown;
+      errors?: Array<{ code?: string; message?: string }>;
+    };
+    if (c.code && !details.includes(`causeCode=${c.code}`)) {
+      details.push(`causeCode=${c.code}`);
+    }
+    if (Array.isArray(c.errors) && c.errors.length > 0) {
+      const sub = c.errors[0];
+      if (sub.code && !details.includes(`causeCode=${sub.code}`)) {
+        details.push(`causeCode=${sub.code}`);
+      }
+      if (sub.message) lastCauseMsg = sub.message;
+    } else if (c.message && c.message !== anyErr.message) {
+      lastCauseMsg = c.message;
+    }
+    currentCause = c.cause;
+  }
+
+  if (lastCauseMsg) {
+    details.push(`cause=${lastCauseMsg}`);
   }
 
   const detailSuffix = details.length > 0 ? ` [${details.join(", ")}]` : "";
