@@ -9,7 +9,7 @@ import { CpmScorecardTab } from "@/components/Tabs/CpmScorecardTab";
 import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
 import { ExportToolbar } from "@/components/ExportToolbar";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
-import { AnalysisResponse } from "@/types";
+import { AnalysisResponse, LLMConfigOverride } from "@/types";
 import { getRecentReports, saveReport } from "@/lib/storage";
 import {
   Layers,
@@ -42,6 +42,7 @@ export default function Home() {
     userUrl: string;
     userDescription?: string;
     competitorUrls: string[];
+    llmConfig?: LLMConfigOverride;
   }) => {
     setIsLoading(true);
     setError(null);
@@ -72,7 +73,7 @@ export default function Home() {
       console.error("[Analysis Error]:", err);
       setError(
         (err as Error).message ||
-          "Failed to generate competitor analysis. Please check your GEMINI_API_KEY."
+          "Failed to generate competitor analysis. Please verify your API credentials in .env.local or Section 3."
       );
     } finally {
       setIsLoading(false);
@@ -118,7 +119,8 @@ export default function Home() {
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
               Enter your product URL and up to 3 competitors. BenchMarkr scrapes clean live
               markdown using Jina Reader and analyzes positioning, 8-feature parity, CPM
-              scorecards, and lethal sales battlecards with Gemini.
+              scorecards, and lethal sales battlecards using Claude, OpenAI-compatible
+              gateways, or Gemini.
             </p>
           </div>
         )}
@@ -130,10 +132,14 @@ export default function Home() {
             <div className="flex-1 text-xs sm:text-sm">
               <p className="font-bold">Analysis Generation Encountered an Issue</p>
               <p className="mt-1 text-rose-700 dark:text-rose-300">{error}</p>
-              {error.includes("GEMINI_API_KEY") && (
+              {(error.includes("API") ||
+                error.includes("GEMINI_API_KEY") ||
+                error.includes("credentials")) && (
                 <p className="mt-2 text-xs bg-rose-100 dark:bg-rose-900/60 p-2.5 rounded-lg font-mono">
-                  Tip: Ensure your <code>GEMINI_API_KEY</code> is set in <code>.env.local</code>{" "}
-                  or in your Vercel Project Environment Variables.
+                  Tip: Configure <code>BASE_URL</code> + <code>API_KEY</code> (Claude/Gateway),{" "}
+                  <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, or{" "}
+                  <code>GEMINI_API_KEY</code> in <code>.env.local</code> (or expand Custom API Key
+                  below).
                 </p>
               )}
             </div>
@@ -247,7 +253,7 @@ export default function Home() {
             <span>•</span>
             <span>Jina Reader (Parallel)</span>
             <span>•</span>
-            <span>Google Gemini (@google/genai)</span>
+            <span>Claude / Gateway / Gemini</span>
           </div>
         </div>
       </footer>

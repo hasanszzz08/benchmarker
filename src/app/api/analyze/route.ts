@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchAllUrlsInParallel, scrapeUrl } from "@/lib/scraper";
-import { analyzeCompetitorsWithGemini } from "@/lib/gemini";
+import { fetchAllUrlsInParallel } from "@/lib/scraper";
+import { analyzeCompetitors } from "@/lib/llm";
 import { AnalysisRequest } from "@/types";
 
 // Vercel serverless function configuration (up to 60s max execution time)
@@ -8,9 +8,12 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const requestStartMs = Date.now();
+  const requestDeadlineMs = requestStartMs + 56000;
+
   try {
     const body = (await req.json()) as AnalysisRequest;
-    const { userUrl, userDescription, competitorUrls } = body;
+    const { userUrl, userDescription, competitorUrls, llmConfig } = body;
 
     // Validate inputs
     if (!userUrl || typeof userUrl !== "string" || userUrl.trim() === "") {
@@ -56,17 +59,19 @@ export async function POST(req: NextRequest) {
     const [userScraped, ...competitorScraped] = scrapedResults;
 
     console.log(
-      `[API /api/analyze] Scraping completed. User Scraped Success=${userScraped.success}. Competitors Scraped Success=${competitorScraped
+      `[API /api/analyze] Scraping completed in ${Date.now() - requestStartMs}ms. User Scraped Success=${userScraped.success}. Competitors=${competitorScraped
         .map((c) => `${c.domain}:${c.success}`)
         .join(", ")}`
     );
 
-    // Send extracted content to Gemini API
-    const analysis = await analyzeCompetitorsWithGemini(
+    // Send extracted content to configured AI provider (Claude, OpenAI-compatible gateway, or Gemini)
+    const analysis = await analyzeCompetitors(
       userUrl.trim(),
       userDescription?.trim(),
       userScraped,
-      competitorScraped
+      competitorScraped,
+      llmConfig,
+      requestDeadlineMs
     );
 
     return NextResponse.json(
@@ -76,6 +81,8 @@ export async function POST(req: NextRequest) {
         metadata: {
           userDomain: userScraped.domain,
           competitorDomains: competitorScraped.map((c) => c.domain),
+          providerUsed: analysis.provider_used,
+          modelUsed: analysis.model_used,
           scrapedAt: new Date().toISOString(),
         },
       },

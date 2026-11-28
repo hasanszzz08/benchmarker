@@ -76,10 +76,20 @@ Create a `.env.local` file based on `.env.example`:
 cp .env.example .env.local
 ```
 
-Add your Gemini API Key (obtain from [Google AI Studio](https://aistudio.google.com/app/apikey)):
+Add your AI provider credentials in `.env.local` (supports **Claude / Anthropic**, **OpenAI-compatible gateways**, and **Google Gemini**):
 
 ```env
+# Option A: Universal Gateway / Local Proxy (Claude + OpenAI-compatible)
+BASE_URL=http://127.0.0.1:31416/v1
+API_KEY=your_api_key_here
+LLM_PROVIDER=auto
+
+# Option B: Google Gemini
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# Option C: Direct Anthropic or OpenAI
+# ANTHROPIC_API_KEY=
+# OPENAI_API_KEY=
 ```
 
 ### 3. Run Development Server

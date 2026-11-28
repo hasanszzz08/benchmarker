@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "BenchMarkr — Tech Competitor Analysis MVP",
   description:
-    "AI-powered B2B Tech Competitor Intelligence: Feature Matrix, CPM Scorecard & Sales Battlecards using Jina Reader and Gemini API.",
+    "AI-powered B2B Tech Competitor Intelligence: Feature Matrix, CPM Scorecard & Sales Battlecards using Jina Reader, Claude, OpenAI-compatible gateways, and Gemini.",
   icons: {
     icon: "/favicon.ico",
   },

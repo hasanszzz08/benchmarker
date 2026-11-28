@@ -36,7 +36,7 @@ export function Header({ onOpenHistory, savedCount }: HeaderProps) {
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
             <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-            <span>Jina Reader + Gemini API</span>
+            <span>Jina Reader + Multi-Model AI</span>
           </div>
 
           {/* History Button */}

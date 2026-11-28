@@ -124,8 +124,12 @@ ${b.when_they_win.map((w) => `- ⚠️ ${w}`).join("\n")}
     .map((r, i) => `${i + 1}. **${r}**`)
     .join("\n");
 
+  const engineLabel = data.model_used
+    ? `${data.provider_used ? `${data.provider_used} / ` : ""}${data.model_used}`
+    : "Multi-Model AI";
+
   return `# 🚀 Tech Competitor Analysis Report: ${user_product.name}
-**Generated**: ${dateStr} via BenchMarkr (Powered by Jina Reader & Google Gemini)
+**Generated**: ${dateStr} via BenchMarkr (Powered by Jina Reader & ${engineLabel})
 **Subject Product URL**: [${user_product.url}](${user_product.url})
 
 ---

@@ -1,23 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Globe,
   Plus,
   Trash2,
   Sparkles,
   Zap,
-  HelpCircle,
   FileText,
-  Layers,
   ArrowRight,
+  Cpu,
+  KeyRound,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
+import {
+  DiscoveredModel,
+  LLMConfigOverride,
+  LLMProvider,
+  ProviderStatusResponse,
+} from "@/types";
 
 interface InputFormProps {
   onSubmit: (data: {
     userUrl: string;
     userDescription?: string;
     competitorUrls: string[];
+    llmConfig?: LLMConfigOverride;
   }) => void;
   isLoading: boolean;
 }
@@ -57,11 +69,109 @@ const PRESETS: Preset[] = [
   },
 ];
 
+const SESSION_CONFIG_KEY = "benchmarkr_llm_override_v1";
+
 export function InputForm({ onSubmit, isLoading }: InputFormProps) {
   const [userUrl, setUserUrl] = useState("");
   const [userDescription, setUserDescription] = useState("");
   const [competitorUrls, setCompetitorUrls] = useState<string[]>(["", ""]);
   const [error, setError] = useState<string | null>(null);
+
+  // AI Engine & Model state
+  const [providerStatus, setProviderStatus] =
+    useState<ProviderStatusResponse | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [provider, setProvider] = useState<LLMProvider>("auto");
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [customModel, setCustomModel] = useState<string>("");
+  const [showCustomCredentials, setShowCustomCredentials] = useState(false);
+  const [customBaseUrl, setCustomBaseUrl] = useState("");
+  const [customApiKey, setCustomApiKey] = useState("");
+
+  // Load saved session override & initial server provider status
+  useEffect(() => {
+    let savedOverride: LLMConfigOverride | null = null;
+    try {
+      const raw = sessionStorage.getItem(SESSION_CONFIG_KEY);
+      if (raw) {
+        savedOverride = JSON.parse(raw) as LLMConfigOverride;
+        if (savedOverride.provider) setProvider(savedOverride.provider);
+        if (savedOverride.baseUrl) setCustomBaseUrl(savedOverride.baseUrl);
+        if (savedOverride.apiKey) setCustomApiKey(savedOverride.apiKey);
+        if (savedOverride.model) setSelectedModel(savedOverride.model);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (savedOverride?.baseUrl || savedOverride?.apiKey) {
+      fetchModelsWithOverride(savedOverride);
+    } else {
+      fetchServerModels();
+    }
+  }, []);
+
+  const persistSessionConfig = (next: LLMConfigOverride) => {
+    try {
+      sessionStorage.setItem(SESSION_CONFIG_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const fetchServerModels = async () => {
+    setLoadingModels(true);
+    try {
+      const res = await fetch("/api/models", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as ProviderStatusResponse;
+        setProviderStatus(data);
+        if (!selectedModel && data.defaultModel) {
+          setSelectedModel(data.defaultModel);
+        }
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  const fetchModelsWithOverride = async (override?: LLMConfigOverride) => {
+    const payload = override ?? {
+      provider,
+      baseUrl: customBaseUrl.trim() || undefined,
+      apiKey: customApiKey.trim() || undefined,
+    };
+
+    if (!payload.baseUrl && !payload.apiKey) {
+      return fetchServerModels();
+    }
+
+    setLoadingModels(true);
+    try {
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as ProviderStatusResponse;
+        setProviderStatus(data);
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  // Available models filtered by selected provider
+  const availableModelsForProvider = useMemo<DiscoveredModel[]>(() => {
+    const all = providerStatus?.models || [];
+    if (provider === "auto") return all;
+    return all.filter((m) => m.provider === provider);
+  }, [providerStatus, provider]);
 
   const handleAddCompetitor = () => {
     if (competitorUrls.length < 3) {
@@ -97,19 +207,44 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
       return;
     }
 
-    const validCompetitors = competitorUrls.map((u) => u.trim()).filter((u) => u.length > 0);
+    const validCompetitors = competitorUrls
+      .map((u) => u.trim())
+      .filter((u) => u.length > 0);
 
     if (validCompetitors.length === 0) {
       setError("Please enter at least one competitor URL to analyze (up to 3).");
       return;
     }
 
+    const resolvedModel =
+      selectedModel === "__custom__"
+        ? customModel.trim() || undefined
+        : selectedModel.trim() || undefined;
+
+    const llmConfig: LLMConfigOverride = {
+      provider,
+      model: resolvedModel,
+      baseUrl: customBaseUrl.trim() || undefined,
+      apiKey: customApiKey.trim() || undefined,
+    };
+
+    persistSessionConfig(llmConfig);
+
     onSubmit({
       userUrl: userUrl.trim(),
       userDescription: userDescription.trim() || undefined,
       competitorUrls: validCompetitors,
+      llmConfig,
     });
   };
+
+  const hasAnyConfiguredProvider = Boolean(
+    customApiKey.trim() ||
+      providerStatus?.configuredProviders.gateway ||
+      providerStatus?.configuredProviders.anthropic ||
+      providerStatus?.configuredProviders.openai ||
+      providerStatus?.configuredProviders.gemini
+  );
 
   return (
     <div className="w-full max-w-4xl mx-auto">
@@ -120,7 +255,9 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
             <Zap className="w-3.5 h-3.5 text-indigo-500" />
             Quick Test Scenarios (1-Click Fill)
           </span>
-          <span className="text-[11px] text-slate-400">Click to autofill sample URLs</span>
+          <span className="text-[11px] text-slate-400">
+            Click to autofill sample URLs
+          </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {PRESETS.map((preset) => (
@@ -161,7 +298,9 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 Your Product or Website URL
                 <span className="text-rose-500 font-bold">*</span>
               </label>
-              <span className="text-xs text-slate-500">Subject of the battlecards</span>
+              <span className="text-xs text-slate-500">
+                Subject of the battlecards
+              </span>
             </div>
 
             <div className="relative">
@@ -189,7 +328,9 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 >
                   <FileText className="w-3.5 h-3.5 text-slate-400" />
                   Product Description / Key Positioning{" "}
-                  <span className="text-slate-400 text-[11px] font-normal">(Optional)</span>
+                  <span className="text-slate-400 text-[11px] font-normal">
+                    (Optional)
+                  </span>
                 </label>
                 <span className="text-[11px] text-slate-400">
                   Help the AI understand your unfair advantage
@@ -235,7 +376,9 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       type="text"
                       disabled={isLoading}
                       value={url}
-                      onChange={(e) => handleCompetitorChange(index, e.target.value)}
+                      onChange={(e) =>
+                        handleCompetitorChange(index, e.target.value)
+                      }
                       placeholder={`https://competitor-${index + 1}.com`}
                       className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                     />
@@ -269,6 +412,199 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
             )}
           </div>
 
+          <div className="border-t border-slate-100 dark:border-slate-800/80 my-2" />
+
+          {/* Section 3: AI Engine & Multi-Provider Model Selection */}
+          <div className="space-y-3 bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-black">
+                  3
+                </div>
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <Cpu className="w-4 h-4 text-emerald-500" />
+                  AI Engine &amp; Model
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {hasAnyConfiguredProvider ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                    <CheckCircle2 className="w-3 h-3" />
+                    {providerStatus?.gatewayHost
+                      ? `Gateway Ready (${providerStatus.gatewayHost.replace(
+                          /^https?:\/\//,
+                          ""
+                        )})`
+                      : "Server API Ready"}
+                    {providerStatus?.models.length
+                      ? ` · ${providerStatus.models.length} models`
+                      : ""}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                    <AlertCircle className="w-3 h-3" />
+                    Add key in .env.local or below
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  disabled={loadingModels || isLoading}
+                  onClick={() => fetchModelsWithOverride()}
+                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 hover:text-indigo-500 transition-colors disabled:opacity-50"
+                  title="Refresh available models"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${
+                      loadingModels ? "animate-spin" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Provider Dropdown */}
+              <div>
+                <label
+                  htmlFor="llm-provider"
+                  className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"
+                >
+                  Provider / Protocol
+                </label>
+                <select
+                  id="llm-provider"
+                  disabled={isLoading}
+                  value={provider}
+                  onChange={(e) => {
+                    const next = e.target.value as LLMProvider;
+                    setProvider(next);
+                    setSelectedModel("");
+                  }}
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="auto">Auto (Smart Multi-Model Router)</option>
+                  <option value="anthropic">Claude / Anthropic (/v1/messages)</option>
+                  <option value="openai">OpenAI / Gateway (/v1/chat/completions)</option>
+                  <option value="gemini">Google Gemini (@google/genai)</option>
+                </select>
+              </div>
+
+              {/* Model Dropdown */}
+              <div>
+                <label
+                  htmlFor="llm-model"
+                  className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"
+                >
+                  Model Selection
+                </label>
+                <select
+                  id="llm-model"
+                  disabled={isLoading}
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">Auto-Select Best Ready Model</option>
+                  {availableModelsForProvider.map((m) => (
+                    <option key={`${m.provider}:${m.id}`} value={m.id}>
+                      {m.id}
+                      {m.name && m.name !== m.id ? ` — ${m.name}` : ""}
+                    </option>
+                  ))}
+                  <option value="__custom__">Enter custom model ID...</option>
+                </select>
+              </div>
+            </div>
+
+            {selectedModel === "__custom__" && (
+              <div>
+                <input
+                  type="text"
+                  disabled={isLoading}
+                  value={customModel}
+                  onChange={(e) => setCustomModel(e.target.value)}
+                  placeholder="e.g. claude-sonnet-4-5, gpt-oss-120b, qwen3.8-27b, gemini-2.5-flash"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            )}
+
+            {/* Toggle for Custom Base URL / API Key */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowCustomCredentials((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>
+                  {showCustomCredentials
+                    ? "Hide Custom API Key / Base URL"
+                    : "Use Custom API Key / Base URL Override (Claude, Gateway, Gemini)"}
+                </span>
+                {showCustomCredentials ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {showCustomCredentials && (
+                <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="custom-base-url"
+                      className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
+                    >
+                      BASE_URL (optional)
+                    </label>
+                    <input
+                      id="custom-base-url"
+                      type="text"
+                      disabled={isLoading}
+                      value={customBaseUrl}
+                      onChange={(e) => setCustomBaseUrl(e.target.value)}
+                      placeholder="http://127.0.0.1:31416/v1"
+                      className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="custom-api-key"
+                      className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
+                    >
+                      API_KEY (optional, overrides .env)
+                    </label>
+                    <input
+                      id="custom-api-key"
+                      type="password"
+                      disabled={isLoading}
+                      value={customApiKey}
+                      onChange={(e) => setCustomApiKey(e.target.value)}
+                      placeholder="sk-ant-... / freellmapi-... / AIza..."
+                      className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>
+                      Supports Anthropic (<code>http://127.0.0.1:31416</code>), OpenAI/Gateway (<code>/v1</code>), or Gemini.
+                    </span>
+                    <button
+                      type="button"
+                      disabled={loadingModels || isLoading}
+                      onClick={() => fetchModelsWithOverride()}
+                      className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                    >
+                      Test &amp; Load Models
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Error Message */}
           {error && (
             <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-rose-700 dark:text-rose-300 text-xs sm:text-sm font-medium flex items-center gap-2">
@@ -285,10 +621,12 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
               className="w-full flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:pointer-events-none transition-all text-sm sm:text-base"
             >
               <Sparkles className="w-4 h-4 text-amber-300" />
-              {isLoading ? "Running Deep Analysis..." : "Analyze Tech Competitors & Generate Battlecards"}
+              {isLoading
+                ? "Running Deep Analysis..."
+                : "Analyze Tech Competitors & Generate Battlecards"}
             </button>
 
-            <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-3 text-[11px] text-slate-500 dark:text-slate-400">
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Parallel Jina Reader Extraction
@@ -296,7 +634,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
               <span>•</span>
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                60s Max Duration Ready
+                Claude, Gateway &amp; Gemini Ready
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">

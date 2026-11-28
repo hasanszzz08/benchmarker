@@ -55,7 +55,7 @@ export function LoadingSkeleton() {
                 Analyzing Tech Competitors
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Running real-time extraction and Gemini intelligence synthesis
+                Running real-time extraction and multi-model AI intelligence synthesis
               </p>
             </div>
           </div>

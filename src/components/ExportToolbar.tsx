@@ -55,6 +55,12 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
         <span className="text-xs text-slate-400 hidden sm:inline">
           Report ID: <code className="font-mono">{data.id}</code>
         </span>
+        {data.model_used && (
+          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-mono hidden md:inline">
+            {data.provider_used ? `${data.provider_used} · ` : ""}
+            {data.model_used}
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-2">
