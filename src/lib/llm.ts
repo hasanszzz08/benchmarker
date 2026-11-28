@@ -1,14 +1,18 @@
 import { GoogleGenAI } from "@google/genai";
 import {
   AnalysisResponse,
+  BlueOceanFactor,
   CompetitorProfile,
   DiscoveredModel,
   FeatureStatus,
   LLMConfigOverride,
   LLMProvider,
+  PositioningPoint,
   ProviderStatusResponse,
   ScrapedPageResult,
+  StrategicMove,
 } from "@/types";
+import { clampScore } from "@/lib/visual-analytics";
 
 const DEFAULT_GEMINI_MODELS = [
   "gemini-3.8-flash",
@@ -468,7 +472,16 @@ CRITICAL INSTRUCTIONS:
      * proof_point: A concrete, high-impact quantifiable metric or migration proof point.
      * objection_script: A crisp "Acknowledge, Reframe, Counter" talk track.
      * quick_pitch: A 1-sentence lethal positioning killshot.
-     * 2-3 "when_we_win" scenarios and 2-3 "when_they_win" scenarios.`;
+     * 2-3 "when_we_win" scenarios and 2-3 "when_they_win" scenarios.
+6. Visual Analytics & Strategic Insights ("visual_analytics"):
+   - positioning_map: Include the user's product (is_user: true) AND every competitor (is_user: false) with:
+     * price_score (1-10 where 10 = most affordable/accessible, 1 = most expensive/restrictive)
+     * innovation_score (1-10 where 10 = most feature-rich/innovative)
+   - blue_ocean_curve: Provide EXACTLY 6 industry competing factors (e.g. "Ease of Setup", "Pricing", "Integrations", "AI Capabilities", "Customization", "Support"), each with scores 1-10 for user_score and every competitor in competitor_scores.
+   - strategic_insights:
+     * white_space_opportunity: Concise 2-sentence summary of the unoccupied market gap shown in the positioning map.
+     * top_3_moves: Array of EXACTLY 3 specific actionable strategic moves, each with title, impact ("High" or "Medium"), and action.
+     * biggest_threat: 1-sentence warning about the strongest competitor advantage.`;
 
   const userPrompt = `Analyze the following tech product and competitors:
 
@@ -557,7 +570,37 @@ Return a single JSON object with this exact structure:
       "when_we_win": ["string", "string"],
       "when_they_win": ["string", "string"]
     }
-  ]
+  ],
+  "visual_analytics": {
+    "positioning_map": [
+      {
+        "name": "string (exact user or competitor product name)",
+        "price_score": 8,
+        "innovation_score": 8,
+        "is_user": true
+      }
+    ],
+    "blue_ocean_curve": [
+      {
+        "factor": "Ease of Setup",
+        "user_score": 9,
+        "competitor_scores": {
+          "CompetitorName1": 6
+        }
+      }
+    ],
+    "strategic_insights": {
+      "white_space_opportunity": "string (2 sentences)",
+      "top_3_moves": [
+        {
+          "title": "string",
+          "impact": "High",
+          "action": "string"
+        }
+      ],
+      "biggest_threat": "string (1 sentence warning)"
+    }
+  }
 }`;
 
   return { systemPrompt, userPrompt };
@@ -1376,6 +1419,143 @@ export function validateAndSanitizeAnalysisResponse(
     };
   });
 
+  // 5. Visual Analytics & Strategic Insights
+  const rawVisual = raw?.visual_analytics || {};
+  const rawPositioning = Array.isArray(rawVisual.positioning_map)
+    ? rawVisual.positioning_map
+    : [];
+
+  const normName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const findPosEntry = (targetName: string, isUserTarget: boolean) => {
+    const exact = rawPositioning.find(
+      (p: any) =>
+        p &&
+        typeof p.name === "string" &&
+        (normName(p.name) === normName(targetName) ||
+          (isUserTarget && p.is_user === true))
+    );
+    return exact || null;
+  };
+
+  const userPosRaw = findPosEntry(userName, true);
+  const positioning_map: PositioningPoint[] = [
+    {
+      name: userName,
+      price_score: clampScore(userPosRaw?.price_score, 1, 10, 7.5),
+      innovation_score: clampScore(userPosRaw?.innovation_score, 1, 10, 8),
+      is_user: true,
+    },
+    ...competitors.map((c, idx) => {
+      const compPosRaw = findPosEntry(c.name, false);
+      const compTotal = competitorTotalsWeighted[c.name] || 2.8;
+      return {
+        name: c.name,
+        price_score: clampScore(
+          compPosRaw?.price_score,
+          1,
+          10,
+          Number(Math.max(2, Math.min(9, 6 - idx * 0.8)).toFixed(1))
+        ),
+        innovation_score: clampScore(
+          compPosRaw?.innovation_score,
+          1,
+          10,
+          Number(Math.max(2, Math.min(9.5, compTotal * 2.2)).toFixed(1))
+        ),
+        is_user: false,
+      };
+    }),
+  ];
+
+  const defaultBlueOceanFactors = [
+    "Ease of Setup",
+    "Pricing",
+    "Integrations",
+    "AI Capabilities",
+    "Customization",
+    "Support",
+  ];
+  const rawCurve = Array.isArray(rawVisual.blue_ocean_curve)
+    ? [...rawVisual.blue_ocean_curve]
+    : [];
+
+  while (rawCurve.length < 6) {
+    const fallbackFactor = defaultBlueOceanFactors[rawCurve.length];
+    rawCurve.push({
+      factor: fallbackFactor,
+      user_score: 7.5,
+      competitor_scores: {},
+    });
+  }
+
+  const blue_ocean_curve: BlueOceanFactor[] = rawCurve
+    .slice(0, 6)
+    .map((entry: any, idx: number) => {
+      const compScoresMap: Record<string, number> = {};
+      competitors.forEach((c, cIdx) => {
+        const domain = competitorScraped[cIdx]?.domain || c.url;
+        const rawScore = lookupByCompetitor(entry?.competitor_scores, c, domain);
+        compScoresMap[c.name] = clampScore(
+          rawScore,
+          1,
+          10,
+          factors[idx]?.competitor_scores?.[c.name]?.rating
+            ? factors[idx].competitor_scores[c.name].rating * 2.1
+            : 6
+        );
+      });
+
+      return {
+        factor: String(entry?.factor || defaultBlueOceanFactors[idx]),
+        user_score: clampScore(
+          entry?.user_score,
+          1,
+          10,
+          factors[idx]?.user_score ? factors[idx].user_score * 2.2 : 7.5
+        ),
+        competitor_scores: compScoresMap,
+      };
+    });
+
+  const rawInsights = rawVisual.strategic_insights || {};
+  const rawMoves = Array.isArray(rawInsights.top_3_moves)
+    ? rawInsights.top_3_moves
+    : [];
+  const defaultRecs = [
+    "Capture the high-innovation, transparent-pricing quadrant with frictionless self-serve onboarding.",
+    "Expose competitor lock-in and hidden scaling tiers using interactive TCO calculators in discovery calls.",
+    "Deepen native ecosystem integrations and AI workflow automation to widen your differentiation moat.",
+  ];
+
+  const top_3_moves: StrategicMove[] = [0, 1, 2].map((i) => {
+    const mv = rawMoves[i] || {};
+    const impactVal =
+      typeof mv.impact === "string" && mv.impact.toLowerCase() === "medium"
+        ? "Medium"
+        : "High";
+    return {
+      title: String(mv.title || `Strategic Move #${i + 1}`),
+      impact: impactVal,
+      action: String(mv.action || defaultRecs[i]),
+    };
+  });
+
+  const visual_analytics = {
+    positioning_map,
+    blue_ocean_curve,
+    strategic_insights: {
+      white_space_opportunity: String(
+        rawInsights.white_space_opportunity ||
+          `An underserved high-innovation, transparent-pricing gap sits open in the upper-right quadrant between heavy legacy suites and fragmented point tools. ${userName} can claim this white space by leading with rapid deployment and predictable value.`
+      ),
+      top_3_moves,
+      biggest_threat: String(
+        rawInsights.biggest_threat ||
+          `${competitors[0]?.name || "The leading rival"}'s established footprint and ${competitors[0]?.strengths?.[0]?.toLowerCase() || "enterprise distribution"} represent the primary competitive risk in head-to-head evaluations.`
+      ),
+    },
+  };
+
   return {
     id: `cmp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     analyzed_at: new Date().toISOString(),
@@ -1421,5 +1601,6 @@ export function validateAndSanitizeAnalysisResponse(
     comparison_matrix: { features },
     cpm_scores,
     battlecards,
+    visual_analytics,
   };
 }
