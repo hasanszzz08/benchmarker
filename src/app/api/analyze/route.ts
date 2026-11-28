@@ -11,6 +11,7 @@ import { AnalysisRequest, LLMProvider, ProviderPerspective } from "@/types";
 // Vercel serverless function configuration (up to 60s max execution time)
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 const VALID_PROVIDERS: LLMProvider[] = [
   "auto",

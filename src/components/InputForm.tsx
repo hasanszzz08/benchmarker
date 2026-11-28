@@ -131,8 +131,14 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
     setLoadingProviders(true);
     try {
       const [provRes, modelsRes] = await Promise.all([
-        fetch("/api/providers", { cache: "no-store" }),
-        fetch("/api/models", { cache: "no-store" }),
+        fetch("/api/providers", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        }),
+        fetch("/api/models", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        }),
       ]);
       if (provRes.ok) {
         const provData = (await provRes.json()) as ProvidersAvailabilityResponse;
@@ -165,11 +171,13 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
       const [provRes, modelsRes] = await Promise.all([
         fetch("/api/providers", {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         }),
         fetch("/api/models", {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         }),
