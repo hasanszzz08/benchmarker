@@ -1,14 +1,21 @@
 "use client";
 
-import { Crosshair, History, Sparkles, ShieldCheck } from "lucide-react";
+import { Crosshair, History, Sparkles, Radio } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface HeaderProps {
   onOpenHistory: () => void;
   savedCount: number;
+  onOpenRadar?: () => void;
+  watchedCount?: number;
 }
 
-export function Header({ onOpenHistory, savedCount }: HeaderProps) {
+export function Header({
+  onOpenHistory,
+  savedCount,
+  onOpenRadar,
+  watchedCount = 0,
+}: HeaderProps) {
   return (
     <header className="no-print sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -23,21 +30,38 @@ export function Header({ onOpenHistory, savedCount }: HeaderProps) {
                 Bench<span className="text-indigo-600 dark:text-indigo-400">Markr</span>
               </span>
               <span className="px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
-                MVP
+                SaaS
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-              Tech Competitor Intelligence & Battlecards
+              Tech Competitor Intelligence &amp; Battlecards
             </p>
           </div>
         </div>
 
         {/* Right tools */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
             <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
             <span>Jina Reader + Multi-Model AI</span>
           </div>
+
+          {/* Change Radar Button */}
+          {onOpenRadar && (
+            <button
+              onClick={onOpenRadar}
+              type="button"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-all text-xs sm:text-sm font-medium shadow-sm"
+            >
+              <Radio className="w-4 h-4 text-emerald-500" />
+              <span className="hidden sm:inline">Change Radar</span>
+              {watchedCount > 0 && (
+                <span className="px-1.5 py-0.2 bg-emerald-600 text-white text-[11px] font-bold rounded-full">
+                  {watchedCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* History Button */}
           <button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnalysisResponse } from "@/types";
 import { generateMarkdownReport } from "@/lib/markdown-export";
 import {
@@ -12,11 +13,15 @@ import {
   Sparkles,
   GitMerge,
   Info,
+  Share2,
+  ArrowLeft,
 } from "lucide-react";
 
 interface ExportToolbarProps {
   data: AnalysisResponse;
-  onReset: () => void;
+  onReset?: () => void;
+  readOnly?: boolean;
+  shareUrl?: string;
 }
 
 function formatProviderName(id: string): string {
@@ -43,9 +48,16 @@ function formatSingleBadge(
   return `Powered by ${label}${fallbackTriggered ? " (Fallback)" : ""}`;
 }
 
-export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
+export function ExportToolbar({
+  data,
+  onReset,
+  readOnly = false,
+  shareUrl,
+}: ExportToolbarProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
+  const effectiveSharePath = shareUrl || data.share_url;
   const isConsensus =
     data.mode === "consensus" && typeof data.consensus_confidence === "number";
   const singleBadge = formatSingleBadge(
@@ -57,6 +69,16 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
         data.providers_used || []
       )}`
     : null;
+
+  const handleCopyShareLink = () => {
+    if (typeof window === "undefined") return;
+    const urlToCopy = effectiveSharePath
+      ? `${window.location.origin}${effectiveSharePath}`
+      : window.location.href;
+    navigator.clipboard.writeText(urlToCopy);
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2500);
+  };
 
   const handleCopyMarkdown = () => {
     const md = generateMarkdownReport(data);
@@ -91,18 +113,35 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
     <div className="space-y-2.5 print-card">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm print:border-slate-300 print:shadow-none">
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={onReset}
-            type="button"
-            className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>New Analysis</span>
-          </button>
+          {readOnly ? (
+            <Link
+              href="/"
+              className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Run New Analysis</span>
+            </Link>
+          ) : (
+            onReset && (
+              <button
+                onClick={onReset}
+                type="button"
+                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>New Analysis</span>
+              </button>
+            )
+          )}
 
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Report: <strong className="text-slate-800 dark:text-slate-200">{data.user_product.name}</strong>{" "}
-            <code className="font-mono text-[11px] hidden sm:inline">({data.id})</code>
+            Report:{" "}
+            <strong className="text-slate-800 dark:text-slate-200">
+              {data.user_product.name}
+            </strong>{" "}
+            <code className="font-mono text-[11px] hidden sm:inline">
+              ({data.share_slug || data.id})
+            </code>
           </span>
 
           {consensusBadgeText ? (
@@ -130,7 +169,28 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
           )}
         </div>
 
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          {/* Copy Share Link (when cloud share URL exists or on /report/[slug]) */}
+          {(effectiveSharePath || readOnly) && (
+            <button
+              onClick={handleCopyShareLink}
+              type="button"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition-all"
+            >
+              {copiedShare ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Link Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Copy Share Link</span>
+                </>
+              )}
+            </button>
+          )}
+
           {/* Print / Export PDF */}
           <button
             onClick={handlePrint}
@@ -139,7 +199,7 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
             title="Export PDF Report or Print"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export PDF Report</span>
+            <span className="hidden sm:inline">Export PDF</span>
           </button>
 
           {/* Copy Report */}

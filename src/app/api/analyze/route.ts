@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/sanitizer";
 import { runAnalysisWithFallback } from "@/lib/ai/providers";
 import { runConsensusAnalysis } from "@/lib/ai/consensus";
+import { saveReportToSupabase } from "@/lib/supabase";
 import { AnalysisRequest, LLMProvider, ProviderPerspective } from "@/types";
 
 // Vercel serverless function configuration (up to 60s max execution time)
@@ -101,10 +102,23 @@ export async function POST(req: NextRequest) {
         competitorScraped,
       });
 
+      const saved = await saveReportToSupabase({
+        userUrl: userUrl.trim(),
+        competitorUrls: filteredCompetitorUrls,
+        providerMode: preferredProvider,
+        consensusConfidence: consensusRes.consensusConfidence,
+        reportData: consensusRes.data,
+      });
+
+      const finalConsensusData = saved
+        ? { ...consensusRes.data, share_slug: saved.slug, share_url: saved.shareUrl }
+        : consensusRes.data;
+
       return NextResponse.json(
         {
           success: true,
-          data: consensusRes.data,
+          data: finalConsensusData,
+          shareUrl: saved?.shareUrl,
           mode: consensusRes.mode,
           providersUsed: consensusRes.providersUsed,
           consensusConfidence: consensusRes.consensusConfidence,
@@ -113,11 +127,12 @@ export async function POST(req: NextRequest) {
           metadata: {
             userDomain: userScraped.domain,
             competitorDomains: competitorScraped.map((c) => c.domain),
-            providerUsed: consensusRes.data.provider_used,
+            providerUsed: finalConsensusData.provider_used,
             providersUsed: consensusRes.providersUsed,
             modelUsed: consensusRes.modelUsed,
             consensusConfidence: consensusRes.consensusConfidence,
-            fallbackTriggered: consensusRes.data.fallback_triggered,
+            fallbackTriggered: finalConsensusData.fallback_triggered,
+            shareUrl: saved?.shareUrl,
             scrapedAt: new Date().toISOString(),
           },
         },
@@ -153,7 +168,7 @@ export async function POST(req: NextRequest) {
       },
     };
 
-    const analysis = {
+    const baseAnalysis = {
       ...sanitized,
       mode: "single" as const,
       provider_used: providerUsed,
@@ -163,10 +178,22 @@ export async function POST(req: NextRequest) {
       provider_breakdown: singleBreakdown,
     };
 
+    const saved = await saveReportToSupabase({
+      userUrl: userUrl.trim(),
+      competitorUrls: filteredCompetitorUrls,
+      providerMode: preferredProvider,
+      reportData: baseAnalysis,
+    });
+
+    const analysis = saved
+      ? { ...baseAnalysis, share_slug: saved.slug, share_url: saved.shareUrl }
+      : baseAnalysis;
+
     return NextResponse.json(
       {
         success: true,
         data: analysis,
+        shareUrl: saved?.shareUrl,
         mode: "single",
         providersUsed: [providerUsed],
         providerBreakdown: singleBreakdown,
@@ -176,6 +203,7 @@ export async function POST(req: NextRequest) {
           providerUsed,
           modelUsed,
           fallbackTriggered,
+          shareUrl: saved?.shareUrl,
           scrapedAt: new Date().toISOString(),
         },
       },

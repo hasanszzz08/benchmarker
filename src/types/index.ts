@@ -154,6 +154,8 @@ export interface UserProductProfile {
 export interface AnalysisResponse {
   id: string;
   analyzed_at: string;
+  share_slug?: string;
+  share_url?: string;
   mode?: "consensus" | "single";
   provider_used?: AIProviderId | string;
   providers_used?: string[];
@@ -170,6 +172,17 @@ export interface AnalysisResponse {
   visual_analytics?: VisualAnalytics;
   executive_summary: string;
   strategic_recommendations: string[];
+}
+
+export interface WatchedCompetitor {
+  id?: string;
+  url: string;
+  last_content_hash: string | null;
+  last_snapshot?: string | null;
+  last_change_summary: string | null;
+  last_checked_at: string | null;
+  alert_email?: string | null;
+  created_at?: string;
 }
 
 export interface AnalysisRequest {

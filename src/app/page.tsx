@@ -1,53 +1,168 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { InputForm } from "@/components/InputForm";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
-import { OverviewMatrixTab } from "@/components/Tabs/OverviewMatrixTab";
-import { CpmScorecardTab } from "@/components/Tabs/CpmScorecardTab";
-import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
-import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
-import { ExportToolbar } from "@/components/ExportToolbar";
+import { ReportDashboard } from "@/components/ReportDashboard";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
+import { ChangeRadarDrawer } from "@/components/ChangeRadarDrawer";
 import {
   AnalysisResponse,
   LLMConfigOverride,
   LLMProvider,
   ProvidersAvailabilityResponse,
+  WatchedCompetitor,
 } from "@/types";
-import { getRecentReports, saveReport } from "@/lib/storage";
 import {
-  Layers,
-  Shield,
-  Swords,
-  AlertCircle,
-  Sparkles,
-  BarChart3,
-} from "lucide-react";
-
-type ActiveTab =
-  | "overview_matrix"
-  | "cpm_scorecard"
-  | "battlecards"
-  | "visual_analytics";
+  getRecentReports,
+  getWatchedLocal,
+  removeWatchedLocal,
+  saveReport,
+  saveWatchedLocalList,
+  upsertWatchedLocal,
+} from "@/lib/storage";
+import { AlertCircle, Sparkles } from "lucide-react";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalysisResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview_matrix");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isRadarOpen, setIsRadarOpen] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
-  const [activeProviderMode, setActiveProviderMode] = useState<LLMProvider>("auto");
+  const [activeProviderMode, setActiveProviderMode] =
+    useState<LLMProvider>("auto");
   const [providerAvailability, setProviderAvailability] =
     useState<ProvidersAvailabilityResponse | null>(null);
 
-  // Load history count on mount
+  // Watched Competitors & Change Radar state
+  const [watchedList, setWatchedList] = useState<WatchedCompetitor[]>([]);
+  const [supabaseConfigured, setSupabaseConfigured] = useState(false);
+  const [watchingBusyUrl, setWatchingBusyUrl] = useState<string | null>(null);
+  const [isCheckingRadar, setIsCheckingRadar] = useState(false);
+  const [lastCheckSummary, setLastCheckSummary] = useState<string | null>(null);
+
   useEffect(() => {
-    const list = getRecentReports();
-    setSavedCount(list.length);
+    setSavedCount(getRecentReports().length);
+    loadWatchedCompetitors();
   }, []);
+
+  const loadWatchedCompetitors = async () => {
+    try {
+      const res = await fetch("/api/watch", { cache: "no-store" });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          configured: boolean;
+          competitors: WatchedCompetitor[];
+        };
+        setSupabaseConfigured(json.configured);
+        if (json.configured) {
+          setWatchedList(json.competitors || []);
+          return;
+        }
+      }
+    } catch {
+      // Fallback to localStorage below
+    }
+    setWatchedList(getWatchedLocal());
+  };
+
+  const watchedUrls = useMemo(
+    () => new Set(watchedList.map((w) => w.url)),
+    [watchedList]
+  );
+
+  const handleAddWatch = async (url: string) => {
+    setWatchingBusyUrl(url);
+    try {
+      const res = await fetch("/api/watch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const json = await res.json();
+      if (res.ok && json.item) {
+        setSupabaseConfigured(Boolean(json.configured));
+        if (json.configured) {
+          await loadWatchedCompetitors();
+        } else {
+          setWatchedList(upsertWatchedLocal(json.item as WatchedCompetitor));
+        }
+      }
+    } finally {
+      setWatchingBusyUrl(null);
+    }
+  };
+
+  const handleRemoveWatch = async (url: string) => {
+    setWatchingBusyUrl(url);
+    try {
+      await fetch(`/api/watch?url=${encodeURIComponent(url)}`, {
+        method: "DELETE",
+      });
+      if (supabaseConfigured) {
+        await loadWatchedCompetitors();
+      } else {
+        setWatchedList(removeWatchedLocal(url));
+      }
+    } finally {
+      setWatchingBusyUrl(null);
+    }
+  };
+
+  const handleToggleWatch = async (url: string) => {
+    if (watchedUrls.has(url)) {
+      await handleRemoveWatch(url);
+    } else {
+      await handleAddWatch(url);
+    }
+  };
+
+  const handleCheckRadarNow = async () => {
+    setIsCheckingRadar(true);
+    setLastCheckSummary(null);
+    try {
+      const res = await fetch("/api/watch/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: supabaseConfigured ? undefined : watchedList,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        if (supabaseConfigured) {
+          await loadWatchedCompetitors();
+        } else if (Array.isArray(json.results)) {
+          const updated = watchedList.map((existing) => {
+            const match = json.results.find(
+              (r: any) => r.url === existing.url
+            );
+            if (!match) return existing;
+            return {
+              ...existing,
+              last_content_hash: match.newHash || existing.last_content_hash,
+              last_snapshot: match.newSnapshot || existing.last_snapshot,
+              last_change_summary: match.summary ?? existing.last_change_summary,
+              last_checked_at: match.lastCheckedAt || new Date().toISOString(),
+            };
+          });
+          setWatchedList(updated);
+          saveWatchedLocalList(updated);
+        }
+        setLastCheckSummary(
+          `Checked ${json.checkedCount || 0} competitor(s): ${
+            json.changedCount || 0
+          } messaging/pricing shift(s) detected.`
+        );
+      }
+    } catch {
+      setLastCheckSummary("Failed to run live check. Please try again.");
+    } finally {
+      setIsCheckingRadar(false);
+    }
+  };
 
   const handleRunAnalysis = async (formData: {
     userUrl: string;
@@ -81,11 +196,13 @@ export default function Home() {
         throw new Error("Invalid response format received from server.");
       }
 
-      setData(result.data);
-      saveReport(result.data);
-      const updatedList = getRecentReports();
-      setSavedCount(updatedList.length);
-      setActiveTab("overview_matrix");
+      const enriched: AnalysisResponse = result.shareUrl
+        ? { ...result.data, share_url: result.shareUrl }
+        : result.data;
+
+      setData(enriched);
+      saveReport(enriched);
+      setSavedCount(getRecentReports().length);
     } catch (err: unknown) {
       console.error("[Analysis Error]:", err);
       setError(
@@ -100,7 +217,6 @@ export default function Home() {
   const handleSelectHistoryReport = (report: AnalysisResponse) => {
     setData(report);
     setError(null);
-    setActiveTab("overview_matrix");
   };
 
   const handleReset = () => {
@@ -114,11 +230,12 @@ export default function Home() {
       <Header
         onOpenHistory={() => setIsHistoryOpen(true)}
         savedCount={savedCount}
+        onOpenRadar={() => setIsRadarOpen(true)}
+        watchedCount={watchedList.length}
       />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        {/* Hero title when no data and not loading */}
         {!data && !isLoading && (
           <div className="text-center max-w-3xl mx-auto mb-10 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/80 shadow-xs">
@@ -135,9 +252,8 @@ export default function Home() {
 
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
               Enter your product URL and up to 3 competitors. BenchMarkr scrapes clean live
-              markdown using Jina Reader and analyzes positioning, 8-feature parity, CPM
-              scorecards, and lethal sales battlecards using Claude, OpenAI-compatible
-              gateways, or Gemini.
+              markdown using Jina Reader, analyzes positioning with Multi-AI Consensus,
+              publishes shareable cloud links, and monitors competitor sites automatically.
             </p>
           </div>
         )}
@@ -149,16 +265,6 @@ export default function Home() {
             <div className="flex-1 text-xs sm:text-sm">
               <p className="font-bold">Analysis Generation Encountered an Issue</p>
               <p className="mt-1 text-rose-700 dark:text-rose-300">{error}</p>
-              {(error.includes("API") ||
-                error.includes("GEMINI_API_KEY") ||
-                error.includes("credentials")) && (
-                <p className="mt-2 text-xs bg-rose-100 dark:bg-rose-900/60 p-2.5 rounded-lg font-mono">
-                  Tip: Configure <code>BASE_URL</code> + <code>API_KEY</code> (Claude/Gateway),{" "}
-                  <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, or{" "}
-                  <code>GEMINI_API_KEY</code> in <code>.env.local</code> (or expand Custom API Key
-                  below).
-                </p>
-              )}
             </div>
           </div>
         )}
@@ -171,109 +277,20 @@ export default function Home() {
           />
         )}
 
-        {/* Input Form State (when no report loaded) */}
+        {/* Input Form State */}
         {!data && !isLoading && (
           <InputForm onSubmit={handleRunAnalysis} isLoading={isLoading} />
         )}
 
-        {/* Dashboard State (when report is loaded) */}
+        {/* Dashboard State */}
         {data && !isLoading && (
-          <div className="space-y-6">
-            {/* Export Toolbar */}
-            <ExportToolbar data={data} onReset={handleReset} />
-
-            {/* 4 Tabs Navigation Bar */}
-            <div className="no-print flex border-b border-slate-200 dark:border-slate-800/80 gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
-              {/* Tab 1: Overview & Matrix */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("overview_matrix")}
-                className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === "overview_matrix"
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-                <span>1. Overview & Matrix</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px] font-mono">
-                  8 Features
-                </span>
-              </button>
-
-              {/* Tab 2: CPM Scorecard */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("cpm_scorecard")}
-                className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === "cpm_scorecard"
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
-                }`}
-              >
-                <Shield className="w-4 h-4" />
-                <span>2. CPM Scorecard</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-mono">
-                  6 KSFs
-                </span>
-              </button>
-
-              {/* Tab 3: Sales Battlecards */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("battlecards")}
-                className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === "battlecards"
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
-                }`}
-              >
-                <Swords className="w-4 h-4" />
-                <span>3. Sales Battlecards</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[10px] font-mono">
-                  {data.battlecards.length} Cards
-                </span>
-              </button>
-
-              {/* Tab 4: Visual Analytics & Strategy */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("visual_analytics")}
-                className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === "visual_analytics"
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
-                }`}
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>4. Visual Analytics &amp; Strategy</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-mono">
-                  4 Charts
-                </span>
-              </button>
-            </div>
-
-            {/* Active Tab View */}
-            <div className="pt-2">
-              {activeTab === "overview_matrix" && <OverviewMatrixTab data={data} />}
-              {activeTab === "cpm_scorecard" && (
-                <CpmScorecardTab
-                  cpm={data.cpm_scores}
-                  competitors={data.competitors}
-                  userProduct={data.user_product}
-                />
-              )}
-              {activeTab === "battlecards" && (
-                <BattlecardsTab
-                  battlecards={data.battlecards}
-                  providerBreakdown={data.provider_breakdown}
-                />
-              )}
-              {activeTab === "visual_analytics" && (
-                <VisualAnalyticsTab data={data} />
-              )}
-            </div>
-          </div>
+          <ReportDashboard
+            data={data}
+            onReset={handleReset}
+            watchedUrls={watchedUrls}
+            watchingBusyUrl={watchingBusyUrl}
+            onToggleWatch={handleToggleWatch}
+          />
         )}
       </main>
 
@@ -285,20 +302,33 @@ export default function Home() {
         currentReportId={data?.id}
       />
 
+      {/* Change Radar Slide-over Drawer */}
+      <ChangeRadarDrawer
+        isOpen={isRadarOpen}
+        onClose={() => setIsRadarOpen(false)}
+        watchedList={watchedList}
+        supabaseConfigured={supabaseConfigured}
+        onAddWatch={handleAddWatch}
+        onRemoveWatch={handleRemoveWatch}
+        onCheckNow={handleCheckRadarNow}
+        isChecking={isCheckingRadar}
+        lastCheckSummary={lastCheckSummary}
+      />
+
       {/* Footer */}
       <footer className="no-print w-full border-t border-slate-200 dark:border-slate-800 py-6 mt-12 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xs text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-800 dark:text-slate-200">BenchMarkr</span>
             <span>—</span>
-            <span>Tech Competitor Analysis MVP</span>
+            <span>Tech Competitor Intelligence SaaS</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Next.js App Router (maxDuration = 60)</span>
             <span>•</span>
-            <span>Jina Reader (Parallel)</span>
+            <span>Supabase + Vercel Cron</span>
             <span>•</span>
-            <span>Claude / Gateway / Gemini</span>
+            <span>Multi-AI Consensus</span>
           </div>
         </div>
       </footer>

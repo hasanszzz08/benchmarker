@@ -112,10 +112,12 @@ npm run build
 ## ☁️ Deploying to Vercel
 
 1. Push your repository to GitHub, GitLab, or Bitbucket.
-2. Import the project in the [Vercel Dashboard](https://vercel.com/new).
-3. Under **Environment Variables**, add:
-   - `GEMINI_API_KEY`: Your Gemini API key.
-4. Deploy! Next.js will automatically handle `maxDuration = 60` on Vercel Fluid/Serverless compute.
+2. (Optional) Create a Supabase project and execute [supabase/schema.sql](file:///c:/Users/user/Downloads/BenchMarkr/supabase/schema.sql) for shareable `/report/[slug]` cloud reports and weekly competitor monitoring.
+3. Import the project in the [Vercel Dashboard](https://vercel.com/new).
+4. Under **Environment Variables**, add:
+   - AI keys: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, and/or `OPENAI_API_KEY`.
+   - Cloud & Cron (optional): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET`.
+5. Deploy! Next.js will automatically handle `maxDuration = 60`, and [vercel.json](file:///c:/Users/user/Downloads/BenchMarkr/vercel.json) configures the weekly Monday `09:00 UTC` schedule targeting `/api/cron/check-changes`.
 
 ---
 
@@ -124,6 +126,9 @@ npm run build
 ```
 BenchMarkr/
 ├── .env.example                    # Environment variable template
+├── vercel.json                     # Weekly Vercel Schedule for /api/cron/check-changes
+├── supabase/
+│   └── schema.sql                  # Supabase tables: reports & watched_competitors
 ├── package.json                    # Project metadata & dependencies
 ├── tsconfig.json                   # TypeScript configuration
 ├── tailwind.config.ts              # Tailwind CSS theme configuration
@@ -133,35 +138,49 @@ BenchMarkr/
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── analyze/
-│   │   │   │   └── route.ts        # POST endpoint (maxDuration=60, Multi-AI Router)
+│   │   │   │   └── route.ts        # POST endpoint (maxDuration=60, Multi-AI + Supabase save)
+│   │   │   ├── cron/
+│   │   │   │   └── check-changes/
+│   │   │   │       └── route.ts    # CRON_SECRET-protected weekly change monitor
+│   │   │   ├── watch/
+│   │   │   │   ├── route.ts        # GET/POST/DELETE watched competitors
+│   │   │   │   └── check/
+│   │   │   │       └── route.ts    # Manual Change Radar "Check Now" endpoint
 │   │   │   ├── providers/
 │   │   │   │   └── route.ts        # GET endpoint (boolean provider readiness)
 │   │   │   └── models/
 │   │   │       └── route.ts        # Model catalog discovery
-│   │   ├── globals.css             # Theme styles & animations
+│   │   ├── report/
+│   │   │   └── [slug]/
+│   │   │       └── page.tsx        # Read-only shareable cloud report view
+│   │   ├── globals.css             # Theme styles & print styles
 │   │   ├── layout.tsx              # Root HTML layout with theme script
 │   │   └── page.tsx                # Main dashboard page
 │   ├── components/
-│   │   ├── Header.tsx              # Top navigation & system status
+│   │   ├── Header.tsx              # Top navigation, Change Radar & History triggers
 │   │   ├── InputForm.tsx           # Product URLs, presets & AI Engine Selector
-│   │   ├── LoadingSkeleton.tsx     # Progressive multi-stage loading skeleton
-│   │   ├── ExportToolbar.tsx       # Provider badge, Export Markdown, copy, print
+│   │   ├── LoadingSkeleton.tsx     # Progressive multi-stage + parallel loading skeleton
+│   │   ├── ReportDashboard.tsx     # Shared 4-tab dashboard container
+│   │   ├── ExportToolbar.tsx       # Share link, agreement badge, Export PDF/Markdown
 │   │   ├── HistoryDrawer.tsx       # Slide-over recent reports drawer
+│   │   ├── ChangeRadarDrawer.tsx   # Live Change Radar watcher & diff monitor
 │   │   ├── ThemeToggle.tsx         # Dark / Light theme toggle
 │   │   └── Tabs/
-│   │       ├── OverviewMatrixTab.tsx   # 8-Feature comparison matrix & profiles
+│   │       ├── OverviewMatrixTab.tsx   # 8-Feature matrix, profiles & Watch toggles
 │   │       ├── CpmScorecardTab.tsx     # 6-Factor Competitive Profile Matrix
-│   │       ├── BattlecardsTab.tsx      # Trap, landmine, proof points & scripts
+│   │       ├── BattlecardsTab.tsx      # Battlecards & Model Perspectives
 │   │       └── VisualAnalyticsTab.tsx  # Recharts 2x2 grid & Strategy Insights
 │   ├── lib/
 │   │   ├── ai/
-│   │   │   ├── providers.ts        # Gemini, Claude & OpenAI SDKs + fallback router
+│   │   │   ├── providers.ts        # Gemini, Claude & OpenAI SDKs + diff generator
 │   │   │   ├── consensus.ts        # Parallel Consensus Engine & mathematical merger
 │   │   │   └── sanitizer.ts        # Shared JSON prompt & strict output sanitizer
+│   │   ├── supabase.ts             # Lazy Supabase client & cloud helpers
+│   │   ├── monitor.ts              # Snapshot hashing & change check runner
 │   │   ├── visual-analytics.ts     # Visual analytics & strategy helpers
-│   │   ├── scraper.ts              # Parallel Jina Reader scraper with fallback
+│   │   ├── scraper.ts              # Parallel 8s Jina Reader scraper (5k truncation)
 │   │   ├── markdown-export.ts      # Markdown report generator
-│   │   ├── storage.ts              # LocalStorage report manager
+│   │   ├── storage.ts              # LocalStorage reports & watch fallback manager
 │   │   └── utils.ts                # Class merging utility (clsx + twMerge)
 │   └── types/
 │       └── index.ts                # TypeScript interfaces & types

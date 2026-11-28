@@ -887,3 +887,113 @@ export async function runAnalysisWithFallback(
 
   throw new Error(`All configured AI providers failed. ${errors.join(" | ")}`);
 }
+
+/**
+ * Generates a concise 2-sentence diff summary comparing previous and updated competitor snapshots.
+ * Falls back cleanly across configured AI providers or returns a deterministic note if none succeed.
+ */
+export async function generateCompetitorDiffSummary(
+  url: string,
+  previousSnapshot: string,
+  currentSnapshot: string
+): Promise<string> {
+  const creds = getEnvCredentials();
+  const availability = await getConfiguredProviders();
+  const sys =
+    "You are a competitive intelligence analyst. Compare the previous and current website markdown snapshots and write EXACTLY 2 crisp sentences summarizing what changed in pricing, positioning, headline, or features.";
+  const prompt = `URL: ${url}
+
+### PREVIOUS SNAPSHOT:
+${previousSnapshot.slice(0, 2500)}
+
+### CURRENT SNAPSHOT:
+${currentSnapshot.slice(0, 2500)}
+
+Summarize the most important change in 2 concise sentences:`;
+
+  if (availability.gemini && creds.geminiKey) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: creds.geminiKey });
+      for (const model of getGeminiModels().slice(0, 3)) {
+        try {
+          const r = await Promise.race([
+            ai.models.generateContent({
+              model,
+              contents: prompt,
+              config: { systemInstruction: sys, temperature: 0.2 },
+            }),
+            new Promise<never>((_, rej) =>
+              setTimeout(() => rej(new Error("timeout")), 10000)
+            ),
+          ]);
+          const txt = r.text?.trim();
+          if (txt) return txt;
+        } catch {}
+      }
+    } catch {}
+  }
+
+  if (availability.anthropic) {
+    try {
+      const useGw = !creds.directAnthropicKey;
+      const apiKey = creds.directAnthropicKey || creds.gatewayKey;
+      const baseRaw = creds.directAnthropicBase || (useGw ? creds.gatewayBase : undefined);
+      if (apiKey) {
+        const baseURL = baseRaw ? resolveValidBaseUrl(deriveGatewayUrls(baseRaw).rootUrl) : undefined;
+        const client = new Anthropic({
+          apiKey,
+          ...(baseURL ? { baseURL } : {}),
+          timeout: 12000,
+          maxRetries: 0,
+        });
+        for (const model of getAnthropicModels().slice(0, 2)) {
+          try {
+            const msg = await client.messages.create({
+              model,
+              max_tokens: 256,
+              system: sys,
+              messages: [{ role: "user", content: prompt }],
+            });
+            const txt = msg.content
+              .filter((b): b is Anthropic.TextBlock => b.type === "text")
+              .map((b) => b.text)
+              .join(" ")
+              .trim();
+            if (txt) return txt;
+          } catch {}
+        }
+      }
+    } catch {}
+  }
+
+  if (availability.openai) {
+    try {
+      const useGw = !creds.directOpenAIKey;
+      const apiKey = creds.directOpenAIKey || creds.gatewayKey;
+      const baseRaw = creds.directOpenAIBase || (useGw ? creds.gatewayBase : undefined);
+      if (apiKey) {
+        const baseURL = baseRaw ? resolveValidBaseUrl(deriveGatewayUrls(baseRaw).v1Url) : undefined;
+        const client = new OpenAI({
+          apiKey,
+          ...(baseURL ? { baseURL } : {}),
+          timeout: 12000,
+          maxRetries: 0,
+        });
+        const model = baseURL && !/api\.openai\.com/i.test(baseURL) ? "llama-3.3-70b" : getOpenAIModels()[0];
+        const comp = await client.chat.completions.create({
+          model,
+          max_tokens: 256,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: sys },
+            { role: "user", content: prompt },
+          ],
+        });
+        const txt = comp.choices?.[0]?.message?.content?.trim();
+        if (txt) return txt;
+      }
+    } catch {}
+  }
+
+  return `Website copy updated on ${url} (content hash changed compared to the baseline snapshot). Review the competitor landing page for messaging or pricing adjustments.`;
+}

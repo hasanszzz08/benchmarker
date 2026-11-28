@@ -21,13 +21,26 @@ import {
   Layers,
   ChevronDown,
   Info,
+  Bell,
+  BellRing,
+  Loader2,
 } from "lucide-react";
 
 interface OverviewMatrixTabProps {
   data: AnalysisResponse;
+  readOnly?: boolean;
+  watchedUrls?: Set<string>;
+  watchingBusyUrl?: string | null;
+  onToggleWatch?: (url: string) => void;
 }
 
-export function OverviewMatrixTab({ data }: OverviewMatrixTabProps) {
+export function OverviewMatrixTab({
+  data,
+  readOnly = false,
+  watchedUrls,
+  watchingBusyUrl,
+  onToggleWatch,
+}: OverviewMatrixTabProps) {
   const {
     user_product,
     competitors,
@@ -291,14 +304,46 @@ export function OverviewMatrixTab({ data }: OverviewMatrixTabProps) {
                 </div>
               </div>
 
-              {/* Winning Angle */}
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">
-                  How To Win:
-                </span>
-                <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-slate-50 dark:bg-slate-950/60 p-2 rounded-lg border border-slate-200/60 dark:border-slate-800/60">
-                  &ldquo;{comp.winning_angle}&rdquo;
-                </p>
+              {/* Winning Angle & Watch Toggle */}
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">
+                    How To Win:
+                  </span>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-slate-50 dark:bg-slate-950/60 p-2 rounded-lg border border-slate-200/60 dark:border-slate-800/60">
+                    &ldquo;{comp.winning_angle}&rdquo;
+                  </p>
+                </div>
+
+                {!readOnly && onToggleWatch && (
+                  <button
+                    type="button"
+                    disabled={watchingBusyUrl === comp.url}
+                    onClick={() => onToggleWatch(comp.url)}
+                    className={`no-print w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                      watchedUrls?.has(comp.url)
+                        ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
+                        : "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                    }`}
+                  >
+                    {watchingBusyUrl === comp.url ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Updating Watch...</span>
+                      </>
+                    ) : watchedUrls?.has(comp.url) ? (
+                      <>
+                        <BellRing className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Watching for Changes</span>
+                      </>
+                    ) : (
+                      <>
+                        <Bell className="w-3.5 h-3.5" />
+                        <span>Watch for Changes</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           ))}
