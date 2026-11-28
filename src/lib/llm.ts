@@ -11,9 +11,12 @@ import {
 } from "@/types";
 
 const DEFAULT_GEMINI_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
 ];
 
 const DEFAULT_ANTHROPIC_MODELS = [
@@ -138,7 +141,13 @@ function resolveCredentials(override?: LLMConfigOverride): ResolvedCredentials {
   const overrideKey = override?.apiKey?.trim() || undefined;
   const overrideBase = override?.baseUrl?.trim() || undefined;
 
-  const envGenericBase = process.env.BASE_URL?.trim() || undefined;
+  const isVercel = process.env.VERCEL === "1";
+  const isLocalUrl = (url?: string) =>
+    Boolean(url && /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:\d+)?/i.test(url));
+  const sanitizeEnvUrl = (url?: string) =>
+    isVercel && isLocalUrl(url) ? undefined : url;
+
+  const envGenericBase = sanitizeEnvUrl(process.env.BASE_URL?.trim() || undefined);
   const envGenericKey = process.env.API_KEY?.trim() || undefined;
 
   const genericBaseUrl = overrideBase || envGenericBase;
@@ -155,7 +164,7 @@ function resolveCredentials(override?: LLMConfigOverride): ResolvedCredentials {
     (overrideProvider === "anthropic" || overrideProvider === "auto"
       ? overrideBase
       : undefined) ||
-    process.env.ANTHROPIC_BASE_URL?.trim() ||
+    sanitizeEnvUrl(process.env.ANTHROPIC_BASE_URL?.trim() || undefined) ||
     genericBaseUrl ||
     (process.env.ANTHROPIC_API_KEY ? "https://api.anthropic.com" : undefined);
 
@@ -170,7 +179,7 @@ function resolveCredentials(override?: LLMConfigOverride): ResolvedCredentials {
     (overrideProvider === "openai" || overrideProvider === "auto"
       ? overrideBase
       : undefined) ||
-    process.env.OPENAI_BASE_URL?.trim() ||
+    sanitizeEnvUrl(process.env.OPENAI_BASE_URL?.trim() || undefined) ||
     genericBaseUrl ||
     (process.env.OPENAI_API_KEY ? "https://api.openai.com/v1" : undefined);
 
@@ -208,7 +217,7 @@ async function fetchGatewayModels(
   baseUrl: string,
   apiKey: string,
   timeoutMs = 2500
-): Promise<DiscoveredModel[]> {
+): Promise<{ reachable: boolean; models: DiscoveredModel[] }> {
   const endpoints = deriveGatewayUrls(baseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -226,7 +235,7 @@ async function fetchGatewayModels(
     });
 
     clearTimeout(timer);
-    if (!res.ok) return [];
+    if (!res.ok) return { reachable: true, models: [] };
 
     const payload = await res.json();
     const list = Array.isArray(payload?.data) ? payload.data : [];
@@ -276,10 +285,10 @@ async function fetchGatewayModels(
       return rank(a) - rank(b);
     });
 
-    return results;
+    return { reachable: true, models: results };
   } catch {
     clearTimeout(timer);
-    return [];
+    return { reachable: false, models: [] };
   }
 }
 
@@ -302,7 +311,8 @@ export async function getProviderStatusAndModels(
   const discoveryKey = creds.openaiApiKey || creds.genericApiKey;
 
   if (discoveryBase && discoveryKey) {
-    discoveredModels = await fetchGatewayModels(discoveryBase, discoveryKey);
+    const res = await fetchGatewayModels(discoveryBase, discoveryKey);
+    discoveredModels = res.models;
   }
 
   // Merge standard Claude/Gemini options if configured without a gateway catalog
@@ -729,22 +739,30 @@ async function callGeminiSdk(
   apiKey: string,
   model: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  timeoutMs: number
 ): Promise<string> {
   const ai = new GoogleGenAI({ apiKey });
-  const response = await ai.models.generateContent({
-    model,
-    contents: [
-      {
-        role: "user",
-        parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error("Gemini request timed out.")), timeoutMs)
+  );
+
+  const response = await Promise.race([
+    ai.models.generateContent({
+      model,
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+        temperature: 0.2,
       },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      temperature: 0.2,
-    },
-  });
+    }),
+    timeoutPromise,
+  ]);
 
   const text = response.text?.trim() || "";
   if (!text) {
@@ -796,16 +814,25 @@ export async function analyzeCompetitors(
 
   // Discover live gateway models if applicable (with fast timeout)
   let discovered: DiscoveredModel[] = [];
+  let gatewayReachable = true;
   const discoveryBase = creds.openaiBaseUrl || creds.genericBaseUrl;
   const discoveryKey = creds.openaiApiKey || creds.genericApiKey;
+  const isLocalGateway = Boolean(
+    discoveryBase &&
+      /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:\d+)?/i.test(discoveryBase)
+  );
 
   if (
     discoveryBase &&
     discoveryKey &&
     selectedProvider !== "gemini"
   ) {
-    discovered = await fetchGatewayModels(discoveryBase, discoveryKey, 2500);
+    const catalog = await fetchGatewayModels(discoveryBase, discoveryKey, 2000);
+    discovered = catalog.models;
+    gatewayReachable = catalog.reachable;
   }
+
+  const allowGatewayInAuto = !isLocalGateway || gatewayReachable;
 
   // 1. If user requested a specific model (other than empty/"auto")
   if (requestedModel && requestedModel.toLowerCase() !== "auto") {
@@ -833,7 +860,11 @@ export async function analyzeCompetitors(
         baseUrl: creds.anthropicBaseUrl,
         apiKey: creds.anthropicApiKey,
       });
-    } else if (creds.openaiBaseUrl && creds.openaiApiKey) {
+    } else if (
+      (selectedProvider === "openai" || (selectedProvider === "auto" && !isClaudeModel && !isGeminiModel)) &&
+      creds.openaiBaseUrl &&
+      creds.openaiApiKey
+    ) {
       pushAttempt({
         provider: "openai",
         model: requestedModel,
@@ -841,25 +872,30 @@ export async function analyzeCompetitors(
         apiKey: creds.openaiApiKey,
         supportsJsonFormat: discoveredMatch?.supportsJsonFormat,
       });
-    } else if (creds.anthropicBaseUrl && creds.anthropicApiKey) {
-      pushAttempt({
-        provider: "anthropic",
-        model: requestedModel,
-        baseUrl: creds.anthropicBaseUrl,
-        apiKey: creds.anthropicApiKey,
-      });
     }
   }
 
   // 2. Provider-specific fallbacks & auto routing
-  if (selectedProvider === "anthropic" || selectedProvider === "auto") {
+  if (selectedProvider === "gemini" && creds.geminiApiKey) {
+    for (const m of DEFAULT_GEMINI_MODELS) {
+      pushAttempt({
+        provider: "gemini",
+        model: m,
+        apiKey: creds.geminiApiKey,
+      });
+    }
+  }
+
+  if (selectedProvider === "anthropic" || (selectedProvider === "auto" && allowGatewayInAuto)) {
     if (creds.anthropicBaseUrl && creds.anthropicApiKey) {
       const claudeModels = discovered
         .filter((d) => d.provider === "anthropic")
         .map((d) => d.id);
       const candidates =
         claudeModels.length > 0 ? claudeModels : DEFAULT_ANTHROPIC_MODELS.slice(0, 3);
-      for (const m of candidates) {
+      // In auto mode, test the top Claude slot first so any unconfigured pool fails fast once
+      const limit = selectedProvider === "auto" ? candidates.slice(0, 1) : candidates;
+      for (const m of limit) {
         pushAttempt({
           provider: "anthropic",
           model: m,
@@ -870,7 +906,20 @@ export async function analyzeCompetitors(
     }
   }
 
-  if (selectedProvider === "openai" || selectedProvider === "auto") {
+  if (selectedProvider === "auto" && creds.geminiApiKey) {
+    pushAttempt({
+      provider: "gemini",
+      model: DEFAULT_GEMINI_MODELS[0],
+      apiKey: creds.geminiApiKey,
+    });
+    pushAttempt({
+      provider: "gemini",
+      model: DEFAULT_GEMINI_MODELS[1],
+      apiKey: creds.geminiApiKey,
+    });
+  }
+
+  if (selectedProvider === "openai" || (selectedProvider === "auto" && allowGatewayInAuto)) {
     if (creds.openaiBaseUrl && creds.openaiApiKey) {
       const openAiDiscovered = discovered.filter(
         (d) => d.provider === "openai" && d.id !== "auto"
@@ -886,7 +935,6 @@ export async function analyzeCompetitors(
           });
         }
       } else {
-        // Direct OpenAI or gateway without catalog
         const isOfficialOpenAI = /api\.openai\.com/i.test(creds.openaiBaseUrl);
         const fallbackModels = isOfficialOpenAI
           ? ["gpt-4o", "gpt-4o-mini"]
@@ -903,15 +951,13 @@ export async function analyzeCompetitors(
     }
   }
 
-  if (selectedProvider === "gemini" || selectedProvider === "auto") {
-    if (creds.geminiApiKey) {
-      for (const m of DEFAULT_GEMINI_MODELS) {
-        pushAttempt({
-          provider: "gemini",
-          model: m,
-          apiKey: creds.geminiApiKey,
-        });
-      }
+  if (selectedProvider === "auto" && creds.geminiApiKey) {
+    for (const m of DEFAULT_GEMINI_MODELS.slice(2)) {
+      pushAttempt({
+        provider: "gemini",
+        model: m,
+        apiKey: creds.geminiApiKey,
+      });
     }
   }
 
@@ -922,13 +968,14 @@ export async function analyzeCompetitors(
   }
 
   const errors: string[] = [];
+  const maxPerAttemptCap = attempts.length > 1 ? 18000 : 45000;
 
   for (const attempt of attempts) {
     const remainingMs = deadlineMs - Date.now();
     if (remainingMs < 5000) {
       break;
     }
-    const perAttemptTimeout = Math.min(28000, remainingMs - 1500);
+    const perAttemptTimeout = Math.min(maxPerAttemptCap, remainingMs - 1500);
 
     try {
       console.log(
@@ -960,7 +1007,8 @@ export async function analyzeCompetitors(
           attempt.apiKey,
           attempt.model,
           systemPrompt,
-          userPrompt
+          userPrompt,
+          perAttemptTimeout
         );
       }
 

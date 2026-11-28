@@ -583,7 +583,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       disabled={isLoading}
                       value={customApiKey}
                       onChange={(e) => setCustomApiKey(e.target.value)}
-                      placeholder="sk-ant-... / freellmapi-... / AIza..."
+                      placeholder="AQ.... / sk-ant-... / freellmapi-... / AIza..."
                       className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>

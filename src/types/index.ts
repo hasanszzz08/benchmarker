@@ -93,6 +93,37 @@ export interface Battlecard {
   when_they_win: string[];
 }
 
+export interface StrategicMove {
+  title: string;
+  impact: "High" | "Medium";
+  action: string;
+}
+
+export interface PositioningPoint {
+  name: string;
+  price_score: number; // 1-10 (10 = most affordable/accessible)
+  innovation_score: number; // 1-10 (10 = most feature-rich/innovative)
+  is_user: boolean;
+}
+
+export interface BlueOceanFactor {
+  factor: string;
+  user_score: number; // 1-10
+  competitor_scores: Record<string, number>; // Keyed by competitor name, 1-10
+}
+
+export interface StrategicInsights {
+  white_space_opportunity: string;
+  top_3_moves: StrategicMove[];
+  biggest_threat: string;
+}
+
+export interface VisualAnalytics {
+  positioning_map: PositioningPoint[];
+  blue_ocean_curve: BlueOceanFactor[];
+  strategic_insights: StrategicInsights;
+}
+
 export interface UserProductProfile {
   name: string;
   url: string;
@@ -111,6 +142,7 @@ export interface AnalysisResponse {
   comparison_matrix: ComparisonMatrix;
   cpm_scores: CPMScorecard;
   battlecards: Battlecard[];
+  visual_analytics?: VisualAnalytics;
   executive_summary: string;
   strategic_recommendations: string[];
 }
