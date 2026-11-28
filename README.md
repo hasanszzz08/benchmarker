@@ -1,0 +1,155 @@
+# 🚀 BenchMarkr — Tech Competitor Analysis MVP
+
+An AI-powered B2B Tech Competitor Intelligence web application built with **Next.js (App Router)**, **TypeScript**, and **Tailwind CSS**, designed for seamless **Vercel** serverless deployment.
+
+BenchMarkr ingests live website URLs, scrapes clean technical content in parallel using **Jina Reader**, and feeds the extracted context to **Google Gemini** (`@google/genai`) to generate structured competitive intelligence, architectural matrices, CPM scorecards, and enterprise sales battlecards.
+
+---
+
+## 🌟 Core Features & User Flow
+
+### 1. Intuitive Input & 1-Click Test Scenarios
+- **Product Input**: Enter your product URL with optional custom positioning context.
+- **Competitors**: Analyze 1 to 3 competitors simultaneously.
+- **1-Click Presets**: Pre-configured test scenarios ready to test immediately:
+  - *Backend & DB*: Supabase vs. Firebase & Neon
+  - *Dev Tools & PM*: Linear vs. Jira & ClickUp
+  - *AI Infra & LLMOps*: Portkey vs. Helicone & Langfuse
+
+### 2. High-Performance API Route (`/api/analyze`)
+- **Vercel Serverless Ready**: Configured with `export const maxDuration = 60;` for generous compute time.
+- **Parallel Extraction**: Scrapes the user's site and all competitor sites concurrently using `Promise.all` via Jina Reader (`https://r.jina.ai/${url}`).
+- **Robust Fault Tolerance**: If a site blocks scraping, times out, or triggers bot mitigation, fallback extraction and domain-level intelligence ensure the analysis completes without crashing.
+- **Strict Structured JSON**: Directly calls the Google Gen AI SDK (`@google/genai`) requesting strict JSON schemas.
+
+### 3. Structured Output & Interactive Dashboard
+- **Tab 1: Overview & 8-Feature Comparison Matrix**
+  - Executive synthesis & strategic action directives.
+  - Competitor profile cards: Category classification (*Direct Rival*, *Indirect Alternative*, *Emerging Threat*), target ICP, positioning statement, pricing model, strengths, vulnerabilities, and winning angle.
+  - Interactive 8-Feature Matrix comparing capabilities with **Yes**, **No**, and **Partial** status badges, search filtering, and technical notes.
+- **Tab 2: Competitive Profile Matrix (CPM) Scorecard**
+  - 6 strategic Key Success Factors (KSFs) with weights strictly summing to **1.00 (100%)**.
+  - 1–4 rating scale (*Major Weakness*, *Minor Weakness*, *Minor Strength*, *Major Strength*).
+  - Total weighted scores, winner podium banner, visual standings meters, and factor-by-factor scoring rationale.
+- **Tab 3: Sales Battlecards & Objection Playbooks**
+  - **Quick Killshot Pitch**: 1-sentence elevator positioning.
+  - **Discovery Trap Question**: Subtly guides prospects to expose the competitor's known limitation.
+  - **Architecture Landmine Question**: Plants doubt regarding their scalability, long-term costs, or vendor lock-in.
+  - **Quantifiable Proof Point**: Concrete metric to cite during discovery calls.
+  - **Objection Handling Talk Track**: Turn-by-turn counter script formatted for quick sales reference.
+  - **When We Win vs. When They Win**: Clear win/loss triggers.
+
+### 4. Productivity & Persistence
+- **Export as Markdown**: Download a comprehensive `.md` report with 1 click.
+- **Copy Report to Clipboard**: Copy formatted GitHub Flavored Markdown for Slack, Notion, or Google Docs.
+- **Local Storage History**: Automatically saves recent analyses with a slide-over history drawer to switch between or delete reports.
+- **Dark & Light Mode**: Tailored SaaS theme with smooth transitions.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework**: [Next.js 15 (App Router)](https://nextjs.org/)
+- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **AI SDK**: [`@google/genai`](https://www.npmjs.com/package/@google/genai) (Gemini API)
+- **Web Content Extraction**: [Jina Reader](https://jina.ai/reader/) (`https://r.jina.ai/`)
+- **Icons**: [Lucide React](https://lucide.dev/)
+
+---
+
+## ⚡ Getting Started
+
+### 1. Clone & Install Dependencies
+
+```bash
+git clone <repo-url>
+cd BenchMarkr
+npm install
+```
+
+### 2. Configure Environment Variables
+
+Create a `.env.local` file based on `.env.example`:
+
+```bash
+cp .env.example .env.local
+```
+
+Add your Gemini API Key (obtain from [Google AI Studio](https://aistudio.google.com/app/apikey)):
+
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+### 3. Run Development Server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### 4. Build for Production
+
+```bash
+npm run build
+```
+
+---
+
+## ☁️ Deploying to Vercel
+
+1. Push your repository to GitHub, GitLab, or Bitbucket.
+2. Import the project in the [Vercel Dashboard](https://vercel.com/new).
+3. Under **Environment Variables**, add:
+   - `GEMINI_API_KEY`: Your Gemini API key.
+4. Deploy! Next.js will automatically handle `maxDuration = 60` on Vercel Fluid/Serverless compute.
+
+---
+
+## 📁 Project Structure
+
+```
+BenchMarkr/
+├── .env.example                    # Environment variable template
+├── package.json                    # Project metadata & dependencies
+├── tsconfig.json                   # TypeScript configuration
+├── tailwind.config.ts              # Tailwind CSS theme configuration
+├── postcss.config.mjs              # PostCSS configuration
+├── next.config.mjs                 # Next.js configuration
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── analyze/
+│   │   │       └── route.ts        # POST endpoint (maxDuration=60, Jina + Gemini)
+│   │   ├── globals.css             # Theme styles & animations
+│   │   ├── layout.tsx              # Root HTML layout with theme script
+│   │   └── page.tsx                # Main dashboard page
+│   ├── components/
+│   │   ├── Header.tsx              # Top navigation & system status
+│   │   ├── InputForm.tsx           # Product & competitor URLs input + presets
+│   │   ├── LoadingSkeleton.tsx     # Progressive multi-stage loading skeleton
+│   │   ├── ExportToolbar.tsx       # Export Markdown, copy report, print
+│   │   ├── HistoryDrawer.tsx       # Slide-over recent reports drawer
+│   │   ├── ThemeToggle.tsx         # Dark / Light theme toggle
+│   │   └── Tabs/
+│   │       ├── OverviewMatrixTab.tsx   # 8-Feature comparison matrix & profiles
+│   │       ├── CpmScorecardTab.tsx     # 6-Factor Competitive Profile Matrix
+│   │       └── BattlecardsTab.tsx      # Trap, landmine, proof points & scripts
+│   ├── lib/
+│   │   ├── gemini.ts               # Google Gen AI SDK client & JSON schema
+│   │   ├── scraper.ts              # Parallel Jina Reader scraper with fallback
+│   │   ├── markdown-export.ts      # Markdown report generator
+│   │   ├── storage.ts              # LocalStorage report manager
+│   │   └── utils.ts                # Class merging utility (clsx + twMerge)
+│   └── types/
+│       └── index.ts                # TypeScript interfaces & types
+└── README.md
+```
+
+---
+
+## 📄 License
+
+MIT License. Built for tech product teams and competitive intelligence leads.

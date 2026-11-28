@@ -1,5 +1,35 @@
 export type CompetitorCategory = "Direct" | "Indirect" | "Emerging";
 export type FeatureStatus = "Yes" | "No" | "Partial";
+export type LLMProvider = "auto" | "anthropic" | "openai" | "gemini";
+
+export interface LLMConfigOverride {
+  provider?: LLMProvider;
+  model?: string;
+  baseUrl?: string;
+  apiKey?: string;
+}
+
+export interface DiscoveredModel {
+  id: string;
+  name: string;
+  provider: "anthropic" | "openai" | "gemini";
+  available: boolean;
+  supportsJsonFormat?: boolean;
+  reason?: string | null;
+}
+
+export interface ProviderStatusResponse {
+  configuredProviders: {
+    gateway: boolean;
+    anthropic: boolean;
+    openai: boolean;
+    gemini: boolean;
+  };
+  gatewayHost: string | null;
+  defaultProvider: LLMProvider;
+  defaultModel: string;
+  models: DiscoveredModel[];
+}
 
 export interface CompetitorProfile {
   name: string;
@@ -74,6 +104,8 @@ export interface UserProductProfile {
 export interface AnalysisResponse {
   id: string;
   analyzed_at: string;
+  provider_used?: string;
+  model_used?: string;
   user_product: UserProductProfile;
   competitors: CompetitorProfile[];
   comparison_matrix: ComparisonMatrix;
@@ -87,6 +119,7 @@ export interface AnalysisRequest {
   userUrl: string;
   userDescription?: string;
   competitorUrls: string[];
+  llmConfig?: LLMConfigOverride;
 }
 
 export interface ScrapedPageResult {
