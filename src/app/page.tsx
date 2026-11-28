@@ -7,6 +7,7 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { OverviewMatrixTab } from "@/components/Tabs/OverviewMatrixTab";
 import { CpmScorecardTab } from "@/components/Tabs/CpmScorecardTab";
 import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
+import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
 import { ExportToolbar } from "@/components/ExportToolbar";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
 import { AnalysisResponse, LLMConfigOverride } from "@/types";
@@ -17,12 +18,14 @@ import {
   Swords,
   AlertCircle,
   Sparkles,
-  Zap,
-  ArrowRight,
-  ExternalLink,
+  BarChart3,
 } from "lucide-react";
 
-type ActiveTab = "overview_matrix" | "cpm_scorecard" | "battlecards";
+type ActiveTab =
+  | "overview_matrix"
+  | "cpm_scorecard"
+  | "battlecards"
+  | "visual_analytics";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -212,6 +215,23 @@ export default function Home() {
                   {data.battlecards.length} Cards
                 </span>
               </button>
+
+              {/* Tab 4: Visual Analytics & Strategy */}
+              <button
+                type="button"
+                onClick={() => setActiveTab("visual_analytics")}
+                className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+                  activeTab === "visual_analytics"
+                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
+                    : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>4. Visual Analytics &amp; Strategy</span>
+                <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-mono">
+                  4 Charts
+                </span>
+              </button>
             </div>
 
             {/* Active Tab View */}
@@ -226,6 +246,9 @@ export default function Home() {
               )}
               {activeTab === "battlecards" && (
                 <BattlecardsTab battlecards={data.battlecards} />
+              )}
+              {activeTab === "visual_analytics" && (
+                <VisualAnalyticsTab data={data} />
               )}
             </div>
           </div>

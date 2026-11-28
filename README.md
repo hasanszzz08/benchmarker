@@ -38,6 +38,12 @@ BenchMarkr ingests live website URLs, scrapes clean technical content in paralle
   - **Quantifiable Proof Point**: Concrete metric to cite during discovery calls.
   - **Objection Handling Talk Track**: Turn-by-turn counter script formatted for quick sales reference.
   - **When We Win vs. When They Win**: Clear win/loss triggers.
+- **Tab 4: Visual Analytics & Strategy Canvas (`recharts`)**
+  - **Executive Strategic Insights**: Market white-space opportunity, biggest rival threat alert, and prioritized Top 3 Strategic Moves (*High / Medium Impact*).
+  - **CPM Overall Score Bar Chart**: Composite score comparison out of 4.00.
+  - **Capability Radar Chart**: 6-KSF polygon overlay comparing your product vs. rivals.
+  - **Perceptual Positioning Map**: 2x2 quadrant scatter plot (*Price Accessibility vs. Feature Innovation*) with visible brand labels.
+  - **Blue Ocean Value Curve**: Multi-line industry factor curve to identify strategic differentiation.
 
 ### 4. Productivity & Persistence
 - **Export as Markdown**: Download a comprehensive `.md` report with 1 click.

@@ -1,4 +1,5 @@
 import { AnalysisResponse } from "@/types";
+import { ensureVisualAnalytics } from "@/lib/visual-analytics";
 
 export function generateMarkdownReport(data: AnalysisResponse): string {
   const {
@@ -124,6 +125,30 @@ ${b.when_they_win.map((w) => `- ⚠️ ${w}`).join("\n")}
     .map((r, i) => `${i + 1}. **${r}**`)
     .join("\n");
 
+  // Visual Analytics & Strategy
+  const visual = ensureVisualAnalytics(data);
+  const positioningRows = visual.positioning_map
+    .map(
+      (p) =>
+        `| ${p.is_user ? `**${p.name} (You)**` : p.name} | ${p.price_score.toFixed(1)}/10 | ${p.innovation_score.toFixed(1)}/10 |`
+    )
+    .join("\n");
+
+  const blueOceanCompHeaders = competitors.map((c) => `**${c.name}**`).join(" | ");
+  const blueOceanCompAlign = competitors.map(() => ":---:").join(" | ");
+  const blueOceanRows = visual.blue_ocean_curve
+    .map((b) => {
+      const rivalCells = competitors
+        .map((c) => `${(b.competitor_scores[c.name] ?? 5).toFixed(1)}/10`)
+        .join(" | ");
+      return `| **${b.factor}** | ${b.user_score.toFixed(1)}/10 | ${rivalCells} |`;
+    })
+    .join("\n");
+
+  const strategicMovesMd = visual.strategic_insights.top_3_moves
+    .map((m, i) => `${i + 1}. **[${m.impact} Impact] ${m.title}**: ${m.action}`)
+    .join("\n");
+
   const engineLabel = data.model_used
     ? `${data.provider_used ? `${data.provider_used} / ` : ""}${data.model_used}`
     : "Multi-Model AI";
@@ -175,6 +200,29 @@ ${cpm_scores.insights}
 
 ## 🛡️ Tab 3: Sales Battlecards & Objection Playbooks
 ${battlecardSections}
+
+---
+
+## 📊 Tab 4: Visual Analytics & Strategy Canvas
+
+### 🧭 White Space Opportunity
+${visual.strategic_insights.white_space_opportunity}
+
+### ⚠️ Biggest Competitive Threat
+> ${visual.strategic_insights.biggest_threat}
+
+### 🚀 Top 3 Strategic Moves
+${strategicMovesMd}
+
+### 📍 Perceptual Positioning Coordinates (1–10)
+| Product | Price Accessibility | Feature Innovation |
+| :--- | :---: | :---: |
+${positioningRows}
+
+### 🌊 Blue Ocean Strategy Canvas (1–10)
+| Industry Factor | **${user_product.name} (You)** | ${blueOceanCompHeaders} |
+| :--- | :---: | ${blueOceanCompAlign} |
+${blueOceanRows}
 
 ---
 
