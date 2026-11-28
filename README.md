@@ -58,7 +58,8 @@ BenchMarkr ingests live website URLs, scrapes clean technical content in paralle
 - **Framework**: [Next.js 15 (App Router)](https://nextjs.org/)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **AI SDK**: [`@google/genai`](https://www.npmjs.com/package/@google/genai) (Gemini API)
+- **AI SDKs**: [`@google/genai`](https://www.npmjs.com/package/@google/genai), [`@anthropic-ai/sdk`](https://www.npmjs.com/package/@anthropic-ai/sdk), [`openai`](https://www.npmjs.com/package/openai) (Unified Multi-AI Router with Auto-Fallback)
+- **Charts**: [`recharts`](https://recharts.org/)
 - **Web Content Extraction**: [Jina Reader](https://jina.ai/reader/) (`https://r.jina.ai/`)
 - **Icons**: [Lucide React](https://lucide.dev/)
 
@@ -82,21 +83,15 @@ Create a `.env.local` file based on `.env.example`:
 cp .env.example .env.local
 ```
 
-Add your AI provider credentials in `.env.local` (supports **Claude / Anthropic**, **OpenAI-compatible gateways**, and **Google Gemini**):
+Add any combination of AI provider keys in `.env.local` (all server-side, zero `NEXT_PUBLIC_` exposure):
 
 ```env
-# Option A: Universal Gateway / Local Proxy (Claude + OpenAI-compatible)
-BASE_URL=http://127.0.0.1:31416/v1
-API_KEY=your_api_key_here
-LLM_PROVIDER=auto
-
-# Option B: Google Gemini
 GEMINI_API_KEY=your_gemini_api_key_here
-
-# Option C: Direct Anthropic or OpenAI
-# ANTHROPIC_API_KEY=
-# OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
 ```
+
+When multiple providers are configured, **Auto (Smart Fallback)** runs **Gemini → Claude → OpenAI** in priority order and fails over automatically on errors or rate limits.
 
 ### 3. Run Development Server
 
@@ -137,24 +132,32 @@ BenchMarkr/
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   └── analyze/
-│   │   │       └── route.ts        # POST endpoint (maxDuration=60, Jina + Gemini)
+│   │   │   ├── analyze/
+│   │   │   │   └── route.ts        # POST endpoint (maxDuration=60, Multi-AI Router)
+│   │   │   ├── providers/
+│   │   │   │   └── route.ts        # GET endpoint (boolean provider readiness)
+│   │   │   └── models/
+│   │   │       └── route.ts        # Model catalog discovery
 │   │   ├── globals.css             # Theme styles & animations
 │   │   ├── layout.tsx              # Root HTML layout with theme script
 │   │   └── page.tsx                # Main dashboard page
 │   ├── components/
 │   │   ├── Header.tsx              # Top navigation & system status
-│   │   ├── InputForm.tsx           # Product & competitor URLs input + presets
+│   │   ├── InputForm.tsx           # Product URLs, presets & AI Engine Selector
 │   │   ├── LoadingSkeleton.tsx     # Progressive multi-stage loading skeleton
-│   │   ├── ExportToolbar.tsx       # Export Markdown, copy report, print
+│   │   ├── ExportToolbar.tsx       # Provider badge, Export Markdown, copy, print
 │   │   ├── HistoryDrawer.tsx       # Slide-over recent reports drawer
 │   │   ├── ThemeToggle.tsx         # Dark / Light theme toggle
 │   │   └── Tabs/
 │   │       ├── OverviewMatrixTab.tsx   # 8-Feature comparison matrix & profiles
 │   │       ├── CpmScorecardTab.tsx     # 6-Factor Competitive Profile Matrix
-│   │       └── BattlecardsTab.tsx      # Trap, landmine, proof points & scripts
+│   │       ├── BattlecardsTab.tsx      # Trap, landmine, proof points & scripts
+│   │       └── VisualAnalyticsTab.tsx  # Recharts 2x2 grid & Strategy Insights
 │   ├── lib/
-│   │   ├── gemini.ts               # Google Gen AI SDK client & JSON schema
+│   │   ├── ai/
+│   │   │   ├── providers.ts        # Gemini, Claude & OpenAI SDKs + fallback router
+│   │   │   └── sanitizer.ts        # Shared JSON prompt & strict output sanitizer
+│   │   ├── visual-analytics.ts     # Visual analytics & strategy helpers
 │   │   ├── scraper.ts              # Parallel Jina Reader scraper with fallback
 │   │   ├── markdown-export.ts      # Markdown report generator
 │   │   ├── storage.ts              # LocalStorage report manager

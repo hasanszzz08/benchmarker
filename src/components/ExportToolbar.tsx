@@ -3,15 +3,30 @@
 import { useState } from "react";
 import { AnalysisResponse } from "@/types";
 import { generateMarkdownReport } from "@/lib/markdown-export";
-import { Download, Copy, Check, Printer, RotateCcw } from "lucide-react";
+import { Download, Copy, Check, Printer, RotateCcw, Sparkles } from "lucide-react";
 
 interface ExportToolbarProps {
   data: AnalysisResponse;
   onReset: () => void;
 }
 
+function formatProviderBadge(provider?: string, fallbackTriggered?: boolean): string | null {
+  if (!provider) return null;
+  let label = provider;
+  if (provider === "gemini") label = "Gemini";
+  else if (provider === "anthropic") label = "Claude";
+  else if (provider === "openai") label = "OpenAI";
+
+  return `Powered by ${label}${fallbackTriggered ? " (Fallback)" : ""}`;
+}
+
 export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
   const [copied, setCopied] = useState(false);
+
+  const engineBadge = formatProviderBadge(
+    data.provider_used,
+    data.fallback_triggered
+  );
 
   const handleCopyMarkdown = () => {
     const md = generateMarkdownReport(data);
@@ -42,7 +57,7 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={onReset}
           type="button"
@@ -55,10 +70,18 @@ export function ExportToolbar({ data, onReset }: ExportToolbarProps) {
         <span className="text-xs text-slate-400 hidden sm:inline">
           Report ID: <code className="font-mono">{data.id}</code>
         </span>
-        {data.model_used && (
-          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-mono hidden md:inline">
-            {data.provider_used ? `${data.provider_used} · ` : ""}
-            {data.model_used}
+
+        {engineBadge && (
+          <span
+            title={data.model_used ? `Model: ${data.model_used}` : undefined}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+              data.fallback_triggered
+                ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+                : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+            }`}
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{engineBadge}</span>
           </span>
         )}
       </div>

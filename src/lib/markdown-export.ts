@@ -149,12 +149,20 @@ ${b.when_they_win.map((w) => `- ⚠️ ${w}`).join("\n")}
     .map((m, i) => `${i + 1}. **[${m.impact} Impact] ${m.title}**: ${m.action}`)
     .join("\n");
 
-  const engineLabel = data.model_used
-    ? `${data.provider_used ? `${data.provider_used} / ` : ""}${data.model_used}`
-    : "Multi-Model AI";
+  const providerDisplay =
+    data.provider_used === "gemini"
+      ? "Gemini"
+      : data.provider_used === "anthropic"
+      ? "Claude"
+      : data.provider_used === "openai"
+      ? "OpenAI"
+      : data.provider_used || "Multi-Model AI";
+  const engineLabel = `Powered by ${providerDisplay}${
+    data.fallback_triggered ? " (Fallback)" : ""
+  }${data.model_used ? ` · ${data.model_used}` : ""}`;
 
   return `# 🚀 Tech Competitor Analysis Report: ${user_product.name}
-**Generated**: ${dateStr} via BenchMarkr (Powered by Jina Reader & ${engineLabel})
+**Generated**: ${dateStr} via BenchMarkr (Jina Reader & ${engineLabel})
 **Subject Product URL**: [${user_product.url}](${user_product.url})
 
 ---

@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAllUrlsInParallel } from "@/lib/scraper";
-import { analyzeCompetitors } from "@/lib/llm";
-import { AnalysisRequest } from "@/types";
+import {
+  buildCompetitorAnalysisPrompt,
+  validateAndSanitizeAnalysisResponse,
+} from "@/lib/ai/sanitizer";
+import { runAnalysisWithFallback } from "@/lib/ai/providers";
+import { AnalysisRequest, LLMProvider } from "@/types";
 
 // Vercel serverless function configuration (up to 60s max execution time)
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+
+const VALID_PROVIDERS: LLMProvider[] = ["auto", "gemini", "anthropic", "openai"];
 
 export async function POST(req: NextRequest) {
   const requestStartMs = Date.now();
@@ -13,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as AnalysisRequest;
-    const { userUrl, userDescription, competitorUrls, llmConfig } = body;
+    const { userUrl, userDescription, competitorUrls, provider, llmConfig } = body;
 
     // Validate inputs
     if (!userUrl || typeof userUrl !== "string" || userUrl.trim() === "") {
@@ -37,7 +43,7 @@ export async function POST(req: NextRequest) {
     const filteredCompetitorUrls = competitorUrls
       .map((u) => (typeof u === "string" ? u.trim() : ""))
       .filter((u) => u.length > 0)
-      .slice(0, 3); // Maximum 3 competitors
+      .slice(0, 3);
 
     if (filteredCompetitorUrls.length === 0) {
       return NextResponse.json(
@@ -46,33 +52,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const rawProvider = provider || llmConfig?.provider || "auto";
+    const preferredProvider: LLMProvider = VALID_PROVIDERS.includes(rawProvider)
+      ? rawProvider
+      : "auto";
+
     console.log(
-      `[API /api/analyze] Starting parallel scraping for: User=${userUrl}, Competitors=${filteredCompetitorUrls.join(
+      `[API /api/analyze] Parallel scrape started: User=${userUrl}, Competitors=${filteredCompetitorUrls.join(
         ", "
-      )}`
+      )}, Provider=${preferredProvider}`
     );
 
     // Parallel fetch via Jina Reader using Promise.all
     const allUrlsToScrape = [userUrl.trim(), ...filteredCompetitorUrls];
     const scrapedResults = await fetchAllUrlsInParallel(allUrlsToScrape);
-
     const [userScraped, ...competitorScraped] = scrapedResults;
 
     console.log(
-      `[API /api/analyze] Scraping completed in ${Date.now() - requestStartMs}ms. User Scraped Success=${userScraped.success}. Competitors=${competitorScraped
-        .map((c) => `${c.domain}:${c.success}`)
-        .join(", ")}`
+      `[API /api/analyze] Scraping completed in ${Date.now() - requestStartMs}ms.`
     );
 
-    // Send extracted content to configured AI provider (Claude, OpenAI-compatible gateway, or Gemini)
-    const analysis = await analyzeCompetitors(
+    // Build shared prompt & execute unified Multi-AI router with automatic fallback
+    const prompt = buildCompetitorAnalysisPrompt(
       userUrl.trim(),
       userDescription?.trim(),
       userScraped,
-      competitorScraped,
-      llmConfig,
-      requestDeadlineMs
+      competitorScraped
     );
+
+    const { data: rawPayload, providerUsed, modelUsed, fallbackTriggered } =
+      await runAnalysisWithFallback(prompt, preferredProvider, {
+        llmConfig,
+        deadlineMs: requestDeadlineMs,
+      });
+
+    const sanitized = validateAndSanitizeAnalysisResponse(
+      rawPayload,
+      userUrl.trim(),
+      userScraped,
+      competitorScraped
+    );
+
+    const analysis = {
+      ...sanitized,
+      provider_used: providerUsed,
+      model_used: modelUsed,
+      fallback_triggered: fallbackTriggered,
+    };
 
     return NextResponse.json(
       {
@@ -81,8 +107,9 @@ export async function POST(req: NextRequest) {
         metadata: {
           userDomain: userScraped.domain,
           competitorDomains: competitorScraped.map((c) => c.domain),
-          providerUsed: analysis.provider_used,
-          modelUsed: analysis.model_used,
+          providerUsed,
+          modelUsed,
+          fallbackTriggered,
           scrapedAt: new Date().toISOString(),
         },
       },

@@ -10,7 +10,7 @@ import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
 import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
 import { ExportToolbar } from "@/components/ExportToolbar";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
-import { AnalysisResponse, LLMConfigOverride } from "@/types";
+import { AnalysisResponse, LLMConfigOverride, LLMProvider } from "@/types";
 import { getRecentReports, saveReport } from "@/lib/storage";
 import {
   Layers,
@@ -45,6 +45,7 @@ export default function Home() {
     userUrl: string;
     userDescription?: string;
     competitorUrls: string[];
+    provider: LLMProvider;
     llmConfig?: LLMConfigOverride;
   }) => {
     setIsLoading(true);

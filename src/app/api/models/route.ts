@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getProviderStatusAndModels } from "@/lib/llm";
+import { getProviderStatusAndModels } from "@/lib/ai/providers";
 import { LLMConfigOverride } from "@/types";
 
 export const dynamic = "force-dynamic";
