@@ -1,31 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Battlecard } from "@/types";
+import { Battlecard, ProviderPerspective } from "@/types";
 import {
   Swords,
   Copy,
   Check,
   Target,
   Bomb,
-  Award,
-  ShieldAlert,
-  ChevronRight,
-  Sparkles,
   ExternalLink,
   MessageSquare,
   FileCheck,
+  Sparkles,
+  GitMerge,
+  Columns3,
 } from "lucide-react";
 
 interface BattlecardsTabProps {
   battlecards: Battlecard[];
+  providerBreakdown?: Record<string, ProviderPerspective>;
 }
 
-export function BattlecardsTab({ battlecards }: BattlecardsTabProps) {
+export function BattlecardsTab({
+  battlecards,
+  providerBreakdown,
+}: BattlecardsTabProps) {
   const [selectedCompetitor, setSelectedCompetitor] = useState<string>(
     battlecards[0]?.competitor_name || ""
   );
+  const [viewMode, setViewMode] = useState<"consensus" | "perspectives">("consensus");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const perspectives = providerBreakdown ? Object.values(providerBreakdown) : [];
 
   const activeCard =
     battlecards.find((b) => b.competitor_name === selectedCompetitor) ||
@@ -72,19 +78,139 @@ export function BattlecardsTab({ battlecards }: BattlecardsTabProps) {
           })}
         </div>
 
-        <a
-          href={activeCard.competitor_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-slate-500 hover:text-indigo-500 flex items-center gap-1 px-3 py-1 truncate"
-        >
-          {activeCard.competitor_url}
-          <ExternalLink className="w-3 h-3" />
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          {perspectives.length > 0 && (
+            <div className="no-print inline-flex rounded-xl bg-white dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setViewMode("consensus")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                  viewMode === "consensus"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <GitMerge className="w-3 h-3" />
+                <span>Consensus Playbook</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("perspectives")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                  viewMode === "perspectives"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Columns3 className="w-3 h-3" />
+                <span>Model Perspectives ({perspectives.length})</span>
+              </button>
+            </div>
+          )}
+
+          <a
+            href={activeCard.competitor_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-slate-500 hover:text-indigo-500 flex items-center gap-1 px-2 py-1 truncate"
+          >
+            {activeCard.competitor_url}
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
       </div>
 
-      {/* Main Battlecard Content */}
-      <div className="space-y-6">
+      {/* Model Perspectives Comparison View */}
+      {viewMode === "perspectives" && perspectives.length > 0 ? (
+        <div
+          className={`grid grid-cols-1 ${
+            perspectives.length >= 3
+              ? "lg:grid-cols-3"
+              : perspectives.length === 2
+              ? "lg:grid-cols-2"
+              : "lg:grid-cols-1"
+          } gap-5`}
+        >
+          {perspectives.map((p) => {
+            const modelCard =
+              p.battlecards.find(
+                (b) =>
+                  b.competitor_name.toLowerCase() ===
+                  activeCard.competitor_name.toLowerCase()
+              ) || p.battlecards[0];
+
+            if (!modelCard) return null;
+
+            return (
+              <div
+                key={p.provider}
+                className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                      {p.label} Battlecard
+                    </h4>
+                    <p className="text-[10px] font-mono text-slate-400">
+                      {p.modelUsed}
+                    </p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">
+                    vs. {activeCard.competitor_name}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">
+                    Quick Killshot Pitch
+                  </span>
+                  <p className="text-xs font-semibold italic text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800/70">
+                    &ldquo;{modelCard.quick_pitch}&rdquo;
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block mb-1">
+                    Discovery Trap Question
+                  </span>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 bg-amber-50/50 dark:bg-amber-950/20 p-2.5 rounded-xl border border-amber-200/60 dark:border-amber-900/40">
+                    {modelCard.trap_question}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 block mb-1">
+                    Architecture Landmine
+                  </span>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 bg-rose-50/50 dark:bg-rose-950/20 p-2.5 rounded-xl border border-rose-200/60 dark:border-rose-900/40">
+                    {modelCard.landmine_question}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">
+                    Proof Point
+                  </span>
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20 p-2.5 rounded-xl border border-emerald-200/60 dark:border-emerald-900/40">
+                    {modelCard.proof_point}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
+                    Objection Talk Track
+                  </span>
+                  <p className="text-[11px] font-mono whitespace-pre-wrap text-slate-700 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-950/80 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    {modelCard.objection_script}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* Main Battlecard Content */
+        <div className="space-y-6">
         {/* Quick Pitch Killshot Banner */}
         <div className="bg-gradient-to-r from-indigo-900/60 via-slate-900 to-violet-950/60 border border-indigo-500/30 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
           <div className="flex items-start justify-between gap-4">
@@ -310,6 +436,7 @@ export function BattlecardsTab({ battlecards }: BattlecardsTabProps) {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

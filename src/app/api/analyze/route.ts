@@ -5,13 +5,26 @@ import {
   validateAndSanitizeAnalysisResponse,
 } from "@/lib/ai/sanitizer";
 import { runAnalysisWithFallback } from "@/lib/ai/providers";
-import { AnalysisRequest, LLMProvider } from "@/types";
+import { runConsensusAnalysis } from "@/lib/ai/consensus";
+import { AnalysisRequest, LLMProvider, ProviderPerspective } from "@/types";
 
 // Vercel serverless function configuration (up to 60s max execution time)
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-const VALID_PROVIDERS: LLMProvider[] = ["auto", "gemini", "anthropic", "openai"];
+const VALID_PROVIDERS: LLMProvider[] = [
+  "auto",
+  "consensus",
+  "gemini",
+  "anthropic",
+  "openai",
+];
+
+const PROVIDER_LABELS: Record<string, string> = {
+  gemini: "Gemini",
+  anthropic: "Claude",
+  openai: "OpenAI",
+};
 
 export async function POST(req: NextRequest) {
   const requestStartMs = Date.now();
@@ -21,7 +34,6 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as AnalysisRequest;
     const { userUrl, userDescription, competitorUrls, provider, llmConfig } = body;
 
-    // Validate inputs
     if (!userUrl || typeof userUrl !== "string" || userUrl.trim() === "") {
       return NextResponse.json(
         { error: "Your product URL is required." },
@@ -60,7 +72,7 @@ export async function POST(req: NextRequest) {
     console.log(
       `[API /api/analyze] Parallel scrape started: User=${userUrl}, Competitors=${filteredCompetitorUrls.join(
         ", "
-      )}, Provider=${preferredProvider}`
+      )}, Mode/Provider=${preferredProvider}`
     );
 
     // Parallel fetch via Jina Reader using Promise.all
@@ -72,13 +84,45 @@ export async function POST(req: NextRequest) {
       `[API /api/analyze] Scraping completed in ${Date.now() - requestStartMs}ms.`
     );
 
-    // Build shared prompt & execute unified Multi-AI router with automatic fallback
     const prompt = buildCompetitorAnalysisPrompt(
       userUrl.trim(),
       userDescription?.trim(),
       userScraped,
       competitorScraped
     );
+
+    if (preferredProvider === "consensus") {
+      const consensusRes = await runConsensusAnalysis(prompt, {
+        llmConfig,
+        deadlineMs: requestDeadlineMs,
+        userUrl: userUrl.trim(),
+        userScraped,
+        competitorScraped,
+      });
+
+      return NextResponse.json(
+        {
+          success: true,
+          data: consensusRes.data,
+          mode: consensusRes.mode,
+          providersUsed: consensusRes.providersUsed,
+          consensusConfidence: consensusRes.consensusConfidence,
+          providerBreakdown: consensusRes.providerBreakdown,
+          notice: consensusRes.notice,
+          metadata: {
+            userDomain: userScraped.domain,
+            competitorDomains: competitorScraped.map((c) => c.domain),
+            providerUsed: consensusRes.data.provider_used,
+            providersUsed: consensusRes.providersUsed,
+            modelUsed: consensusRes.modelUsed,
+            consensusConfidence: consensusRes.consensusConfidence,
+            fallbackTriggered: consensusRes.data.fallback_triggered,
+            scrapedAt: new Date().toISOString(),
+          },
+        },
+        { status: 200 }
+      );
+    }
 
     const { data: rawPayload, providerUsed, modelUsed, fallbackTriggered } =
       await runAnalysisWithFallback(prompt, preferredProvider, {
@@ -93,17 +137,38 @@ export async function POST(req: NextRequest) {
       competitorScraped
     );
 
+    const singleBreakdown: Record<string, ProviderPerspective> = {
+      [providerUsed]: {
+        provider: providerUsed,
+        label: PROVIDER_LABELS[providerUsed] || providerUsed,
+        modelUsed,
+        cpm_user_total: sanitized.cpm_scores.totals.user_total,
+        white_space_opportunity:
+          sanitized.visual_analytics?.strategic_insights.white_space_opportunity || "",
+        biggest_threat:
+          sanitized.visual_analytics?.strategic_insights.biggest_threat || "",
+        top_3_moves: sanitized.visual_analytics?.strategic_insights.top_3_moves || [],
+        battlecards: sanitized.battlecards,
+      },
+    };
+
     const analysis = {
       ...sanitized,
+      mode: "single" as const,
       provider_used: providerUsed,
+      providers_used: [providerUsed],
       model_used: modelUsed,
       fallback_triggered: fallbackTriggered,
+      provider_breakdown: singleBreakdown,
     };
 
     return NextResponse.json(
       {
         success: true,
         data: analysis,
+        mode: "single",
+        providersUsed: [providerUsed],
+        providerBreakdown: singleBreakdown,
         metadata: {
           userDomain: userScraped.domain,
           competitorDomains: competitorScraped.map((c) => c.domain),

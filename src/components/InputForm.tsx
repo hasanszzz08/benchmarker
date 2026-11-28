@@ -33,6 +33,7 @@ interface InputFormProps {
     competitorUrls: string[];
     provider: LLMProvider;
     llmConfig?: LLMConfigOverride;
+    availability?: ProvidersAvailabilityResponse | null;
   }) => void;
   isLoading: boolean;
 }
@@ -186,7 +187,17 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
     }
   };
 
+  const configuredProviderCount = useMemo(() => {
+    if (!availability) return 0;
+    return [availability.gemini, availability.anthropic, availability.openai].filter(
+      Boolean
+    ).length;
+  }, [availability]);
+
+  const isConsensusEnabled = configuredProviderCount >= 2;
+
   const isProviderConfigured = (id: LLMProvider): boolean => {
+    if (id === "consensus") return isConsensusEnabled;
     if (id === "auto") {
       return Boolean(availability?.anyConfigured || customApiKey.trim());
     }
@@ -270,6 +281,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
       competitorUrls: validCompetitors,
       provider,
       llmConfig,
+      availability,
     });
   };
 
@@ -489,6 +501,54 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 </button>
               </div>
             </div>
+
+            {/* Featured Highlighted Consensus Mode Card (All 3 AIs) */}
+            <button
+              type="button"
+              disabled={isLoading || !isConsensusEnabled}
+              onClick={() => {
+                setProvider("consensus");
+                setSelectedModel("");
+              }}
+              className={`w-full text-left p-3.5 rounded-xl border transition-all flex flex-wrap items-center justify-between gap-3 ${
+                provider === "consensus"
+                  ? "bg-gradient-to-r from-indigo-600/15 via-violet-600/15 to-emerald-500/15 border-indigo-500 ring-2 ring-indigo-500/35 shadow-sm"
+                  : !isConsensusEnabled
+                  ? "bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/70 opacity-65 cursor-not-allowed"
+                  : "bg-gradient-to-r from-indigo-50/70 to-violet-50/70 dark:from-indigo-950/30 dark:to-violet-950/30 border-indigo-200 dark:border-indigo-800/70 hover:border-indigo-400 dark:hover:border-indigo-600"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0 mt-0.5">
+                  Phase 4
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                      Consensus Mode (All 3 AIs)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      Parallel Merge
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    Runs Gemini, Claude &amp; OpenAI in parallel, averages CPM &amp; strategy scores, votes on feature parity, and calculates an Agreement Confidence score.
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                  isConsensusEnabled
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                {isConsensusEnabled
+                  ? `${configuredProviderCount}/3 Engines Ready`
+                  : `Needs 2+ Keys (${configuredProviderCount}/3 Ready)`}
+              </span>
+            </button>
 
             {/* Segmented Engine Selector */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">

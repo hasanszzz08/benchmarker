@@ -15,23 +15,47 @@ import {
   parseStrictJsonResponse,
 } from "@/lib/ai/sanitizer";
 
-const DEFAULT_GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-3.1-flash-lite",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-];
+function buildDefaultModels(
+  envModel: string | undefined,
+  primaryDefault: string,
+  fallbacks: string[]
+): string[] {
+  const ordered = [
+    ...(envModel?.trim() ? [envModel.trim()] : []),
+    primaryDefault,
+    ...fallbacks,
+  ];
+  return Array.from(new Set(ordered));
+}
 
-const DEFAULT_ANTHROPIC_MODELS = [
-  "claude-sonnet-4-5",
-  "claude-sonnet-4-20250514",
-  "claude-3-7-sonnet-latest",
-  "claude-3-5-sonnet-latest",
-];
+export function getGeminiModels(): string[] {
+  return buildDefaultModels(process.env.GEMINI_MODEL, "gemini-4-hydrogen", [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.7-flash",
+    "gemini-3.6-flash",
+  ]);
+}
+
+export function getAnthropicModels(): string[] {
+  return buildDefaultModels(process.env.ANTHROPIC_MODEL, "claude-sonnet-5-5", [
+    "claude-sonnet-4-5",
+    "claude-sonnet-4-20250514",
+    "claude-3-7-sonnet-latest",
+    "claude-3-5-sonnet-latest",
+  ]);
+}
+
+export function getOpenAIModels(): string[] {
+  return buildDefaultModels(process.env.OPENAI_MODEL, "gpt-6.2-sol", [
+    "gpt-4o-mini",
+    "gpt-4o",
+  ]);
+}
 
 const PREFERRED_OPENAI_MODEL_ORDER = [
+  "gpt-6.2-sol",
   "gpt-4o-mini",
   "gpt-4o",
   "gpt-oss-120b",
@@ -78,6 +102,11 @@ export interface ProviderExecutionOptions {
   timeoutMs?: number;
 }
 
+export interface ProviderRunResult {
+  data: BenchMarkrRawPayload;
+  modelUsed: string;
+}
+
 export interface FallbackRouterResult {
   data: BenchMarkrRawPayload;
   providerUsed: AIProviderId;
@@ -86,8 +115,8 @@ export interface FallbackRouterResult {
 }
 
 interface DerivedGatewayEndpoints {
-  rootUrl: string; // Anthropic SDK baseURL (no trailing /v1)
-  v1Url: string; // OpenAI SDK baseURL (includes /v1)
+  rootUrl: string;
+  v1Url: string;
   modelsUrl: string;
 }
 
@@ -105,9 +134,6 @@ function sanitizeEnvUrl(url?: string): string | undefined {
   return url;
 }
 
-/**
- * Normalizes a custom gateway URL so both Anthropic SDK (root) and OpenAI SDK (/v1) work cleanly.
- */
 export function deriveGatewayUrls(rawBaseUrl: string): DerivedGatewayEndpoints {
   const trimmed = rawBaseUrl.trim().replace(/\/+$/, "");
   let parsed: URL;
@@ -205,9 +231,9 @@ async function fetchGatewayModels(
 
     results.sort((a, b) => {
       const rank = (m: DiscoveredModel) => {
-        if (m.id === "claude-sonnet-4-5") return 1;
-        if (m.id === "claude-opus-4-5") return 2;
-        if (m.id === "claude-haiku-4-5") return 3;
+        if (m.id === "claude-sonnet-5-5") return 1;
+        if (m.id === "claude-sonnet-4-5") return 2;
+        if (m.id === "claude-opus-4-5") return 3;
         const idx = PREFERRED_OPENAI_MODEL_ORDER.indexOf(m.id);
         if (idx !== -1) return 10 + idx;
         if (m.id === "auto") return 200;
@@ -223,7 +249,7 @@ async function fetchGatewayModels(
   }
 }
 
-function getEnvCredentials(override?: LLMConfigOverride) {
+export function getEnvCredentials(override?: LLMConfigOverride) {
   const overrideProvider = override?.provider;
   const overrideKey = override?.apiKey?.trim() || undefined;
   const overrideBase = override?.baseUrl?.trim() || undefined;
@@ -267,10 +293,6 @@ function getEnvCredentials(override?: LLMConfigOverride) {
   };
 }
 
-/**
- * Lightweight boolean availability check for /api/providers.
- * Never returns or exposes API key values.
- */
 export async function getConfiguredProviders(
   override?: LLMConfigOverride
 ): Promise<ProvidersAvailabilityResponse> {
@@ -298,9 +320,6 @@ export async function getConfiguredProviders(
   };
 }
 
-/**
- * Returns full model catalog + provider readiness for optional UI model inspection.
- */
 export async function getProviderStatusAndModels(
   override?: LLMConfigOverride
 ): Promise<ProviderStatusResponse> {
@@ -315,7 +334,7 @@ export async function getProviderStatusAndModels(
 
   const seenIds = new Set(discoveredModels.map((m) => m.id));
   if (availability.anthropic) {
-    for (const m of DEFAULT_ANTHROPIC_MODELS) {
+    for (const m of getAnthropicModels()) {
       if (!seenIds.has(m)) {
         seenIds.add(m);
         discoveredModels.push({
@@ -329,7 +348,7 @@ export async function getProviderStatusAndModels(
   }
 
   if (availability.openai && !creds.gatewayBase) {
-    for (const m of ["gpt-4o-mini", "gpt-4o"]) {
+    for (const m of getOpenAIModels()) {
       if (!seenIds.has(m)) {
         seenIds.add(m);
         discoveredModels.push({
@@ -344,7 +363,7 @@ export async function getProviderStatusAndModels(
   }
 
   if (availability.gemini) {
-    for (const m of DEFAULT_GEMINI_MODELS) {
+    for (const m of getGeminiModels()) {
       if (!seenIds.has(m)) {
         seenIds.add(m);
         discoveredModels.push({
@@ -383,7 +402,7 @@ function isModelNotFoundError(err: unknown): boolean {
 }
 
 /**
- * Runs competitor analysis using Google Gemini (@google/genai) with JSON mode.
+ * Runs competitor analysis using Google Gemini (@google/genai) in JSON mode.
  */
 export async function runGemini(
   prompt: string,
@@ -393,10 +412,10 @@ export async function runGemini(
   return result.data;
 }
 
-async function runGeminiWithMeta(
+export async function runGeminiWithMeta(
   prompt: string,
   options?: ProviderExecutionOptions
-): Promise<{ data: BenchMarkrRawPayload; modelUsed: string }> {
+): Promise<ProviderRunResult> {
   const apiKey = options?.apiKey?.trim() || process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured.");
@@ -405,7 +424,7 @@ async function runGeminiWithMeta(
   const ai = new GoogleGenAI({ apiKey });
   const modelsToTry = options?.model?.trim()
     ? [options.model.trim()]
-    : DEFAULT_GEMINI_MODELS;
+    : getGeminiModels();
 
   const totalBudgetMs = options?.timeoutMs ?? 25000;
   const geminiDeadline = Date.now() + totalBudgetMs;
@@ -417,7 +436,7 @@ async function runGeminiWithMeta(
     if (remaining < 2000) break;
 
     const perCallTimeout =
-      modelsToTry.length - i > 1 ? Math.min(12000, remaining) : remaining;
+      modelsToTry.length - i > 1 ? Math.min(10000, remaining) : remaining;
 
     try {
       const response = await Promise.race([
@@ -451,8 +470,7 @@ async function runGeminiWithMeta(
 }
 
 /**
- * Runs competitor analysis using Anthropic Claude (@anthropic-ai/sdk),
- * enforcing raw JSON output and stripping any markdown code fences before JSON.parse.
+ * Runs competitor analysis using Anthropic Claude (@anthropic-ai/sdk).
  */
 export async function runAnthropic(
   prompt: string,
@@ -462,10 +480,10 @@ export async function runAnthropic(
   return result.data;
 }
 
-async function runAnthropicWithMeta(
+export async function runAnthropicWithMeta(
   prompt: string,
   options?: ProviderExecutionOptions
-): Promise<{ data: BenchMarkrRawPayload; modelUsed: string }> {
+): Promise<ProviderRunResult> {
   const apiKey =
     options?.apiKey?.trim() ||
     process.env.ANTHROPIC_API_KEY?.trim() ||
@@ -481,7 +499,7 @@ async function runAnthropicWithMeta(
     sanitizeEnvUrl(process.env.BASE_URL?.trim());
 
   const baseURL = rawBaseUrl ? deriveGatewayUrls(rawBaseUrl).rootUrl : undefined;
-  const timeout = options?.timeoutMs ?? 25000;
+  const timeout = options?.timeoutMs ?? 35000;
 
   const client = new Anthropic({
     apiKey,
@@ -492,7 +510,7 @@ async function runAnthropicWithMeta(
 
   const modelsToTry = options?.model?.trim()
     ? [options.model.trim()]
-    : DEFAULT_ANTHROPIC_MODELS;
+    : getAnthropicModels();
 
   let lastError: Error | null = null;
 
@@ -526,7 +544,7 @@ async function runAnthropicWithMeta(
 }
 
 /**
- * Runs competitor analysis using OpenAI (openai SDK) with response_format json_object.
+ * Runs competitor analysis using OpenAI (openai SDK) in JSON object mode.
  */
 export async function runOpenAI(
   prompt: string,
@@ -536,10 +554,10 @@ export async function runOpenAI(
   return result.data;
 }
 
-async function runOpenAIWithMeta(
+export async function runOpenAIWithMeta(
   prompt: string,
   options?: ProviderExecutionOptions
-): Promise<{ data: BenchMarkrRawPayload; modelUsed: string }> {
+): Promise<ProviderRunResult> {
   const apiKey =
     options?.apiKey?.trim() ||
     process.env.OPENAI_API_KEY?.trim() ||
@@ -555,7 +573,7 @@ async function runOpenAIWithMeta(
     sanitizeEnvUrl(process.env.BASE_URL?.trim());
 
   const baseURL = rawBaseUrl ? deriveGatewayUrls(rawBaseUrl).v1Url : undefined;
-  const timeout = options?.timeoutMs ?? 25000;
+  const timeout = options?.timeoutMs ?? 35000;
 
   const client = new OpenAI({
     apiKey,
@@ -578,12 +596,12 @@ async function runOpenAIWithMeta(
             id: m.id,
             supportsJsonFormat: m.supportsJsonFormat,
           }))
-        : [{ id: "gpt-4o-mini" }, { id: "gpt-4o" }];
+        : getOpenAIModels().map((id) => ({ id }));
   } else {
-    candidateModels = [
-      { id: "gpt-4o-mini", supportsJsonFormat: true },
-      { id: "gpt-4o", supportsJsonFormat: true },
-    ];
+    candidateModels = getOpenAIModels().map((id) => ({
+      id,
+      supportsJsonFormat: true,
+    }));
   }
 
   let lastError: Error | null = null;
@@ -635,13 +653,13 @@ async function runOpenAIWithMeta(
 }
 
 /**
- * Multi-provider router with automatic fallback:
+ * Multi-provider sequential router with automatic fallback:
  * - "auto": Gemini -> Anthropic -> OpenAI across configured providers.
  * - Specific provider: tries preferredProvider first, falling back to others if it fails.
  */
 export async function runAnalysisWithFallback(
   prompt: string,
-  preferredProvider: LLMProvider = "auto",
+  preferredProvider: Exclude<LLMProvider, "consensus"> = "auto",
   options?: {
     llmConfig?: LLMConfigOverride;
     deadlineMs?: number;
@@ -654,8 +672,12 @@ export async function runAnalysisWithFallback(
 
   const standardOrder: AIProviderId[] = ["gemini", "anthropic", "openai"];
   const isAvailable = (p: AIProviderId): boolean => {
-    if (p === "gemini") return availability.gemini || Boolean(override?.provider === "gemini" && override.apiKey);
-    if (p === "anthropic") return availability.anthropic || Boolean(override?.provider === "anthropic" && override.apiKey);
+    if (p === "gemini")
+      return availability.gemini || Boolean(override?.provider === "gemini" && override.apiKey);
+    if (p === "anthropic")
+      return (
+        availability.anthropic || Boolean(override?.provider === "anthropic" && override.apiKey)
+      );
     return availability.openai || Boolean(override?.provider === "openai" && override.apiKey);
   };
 
@@ -664,7 +686,6 @@ export async function runAnalysisWithFallback(
     executionOrder = standardOrder.filter(isAvailable);
   } else {
     const others = standardOrder.filter((p) => p !== preferredProvider && isAvailable(p));
-    // Always attempt preferredProvider first (even if env probe was ambiguous)
     executionOrder = [preferredProvider, ...others];
   }
 
@@ -705,7 +726,9 @@ export async function runAnalysisWithFallback(
     };
 
     try {
-      console.log(`[AI Router] Executing provider=${providerId} (attempt ${idx + 1}/${executionOrder.length})`);
+      console.log(
+        `[AI Router] Executing provider=${providerId} (attempt ${idx + 1}/${executionOrder.length})`
+      );
 
       if (providerId === "gemini") {
         if (!execOpts.apiKey && !creds.geminiKey) {
@@ -755,7 +778,5 @@ export async function runAnalysisWithFallback(
     }
   }
 
-  throw new Error(
-    `All configured AI providers failed. ${errors.join(" | ")}`
-  );
+  throw new Error(`All configured AI providers failed. ${errors.join(" | ")}`);
 }

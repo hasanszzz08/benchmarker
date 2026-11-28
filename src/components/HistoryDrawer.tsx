@@ -55,7 +55,7 @@ export function HistoryDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="no-print fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -148,11 +148,25 @@ export function HistoryDrawer({
                     </button>
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">
+                  <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-slate-400 truncate">
                       vs. {report.competitors.map((c) => c.name).join(", ")}
                     </span>
-                    <span className="font-mono text-slate-400">{dateStr}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {report.mode === "consensus" &&
+                      typeof report.consensus_confidence === "number" ? (
+                        <span className="px-1.5 py-0.2 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-[10px]">
+                          Consensus · {report.consensus_confidence}%
+                        </span>
+                      ) : report.provider_used ? (
+                        <span className="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-[10px] capitalize">
+                          {report.provider_used === "anthropic"
+                            ? "Claude"
+                            : report.provider_used}
+                        </span>
+                      ) : null}
+                      <span className="font-mono text-slate-400">{dateStr}</span>
+                    </div>
                   </div>
                 </div>
               );

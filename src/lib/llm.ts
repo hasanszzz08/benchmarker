@@ -2,6 +2,7 @@ import {
   getProviderStatusAndModels,
   runAnalysisWithFallback,
 } from "@/lib/ai/providers";
+import { runConsensusAnalysis } from "@/lib/ai/consensus";
 import {
   buildCompetitorAnalysisPrompt,
   parseStrictJsonResponse,
@@ -26,7 +27,19 @@ export async function analyzeCompetitors(
     userScraped,
     competitorScraped
   );
+
   const preferredProvider = override?.provider || "auto";
+  if (preferredProvider === "consensus") {
+    const consensusRes = await runConsensusAnalysis(prompt, {
+      llmConfig: override,
+      deadlineMs,
+      userUrl,
+      userScraped,
+      competitorScraped,
+    });
+    return consensusRes.data;
+  }
+
   const { data, providerUsed, modelUsed, fallbackTriggered } =
     await runAnalysisWithFallback(prompt, preferredProvider, {
       llmConfig: override,

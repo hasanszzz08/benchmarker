@@ -80,3 +80,22 @@ body {
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite;
 }
+
+/* Print / Export PDF styling: preserves charts and Consensus badges cleanly */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

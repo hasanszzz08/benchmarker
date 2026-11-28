@@ -10,7 +10,12 @@ import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
 import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
 import { ExportToolbar } from "@/components/ExportToolbar";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
-import { AnalysisResponse, LLMConfigOverride, LLMProvider } from "@/types";
+import {
+  AnalysisResponse,
+  LLMConfigOverride,
+  LLMProvider,
+  ProvidersAvailabilityResponse,
+} from "@/types";
 import { getRecentReports, saveReport } from "@/lib/storage";
 import {
   Layers,
@@ -34,6 +39,9 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview_matrix");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
+  const [activeProviderMode, setActiveProviderMode] = useState<LLMProvider>("auto");
+  const [providerAvailability, setProviderAvailability] =
+    useState<ProvidersAvailabilityResponse | null>(null);
 
   // Load history count on mount
   useEffect(() => {
@@ -47,7 +55,12 @@ export default function Home() {
     competitorUrls: string[];
     provider: LLMProvider;
     llmConfig?: LLMConfigOverride;
+    availability?: ProvidersAvailabilityResponse | null;
   }) => {
+    setActiveProviderMode(formData.provider);
+    if (formData.availability !== undefined) {
+      setProviderAvailability(formData.availability);
+    }
     setIsLoading(true);
     setError(null);
 
@@ -151,7 +164,12 @@ export default function Home() {
         )}
 
         {/* Loading State */}
-        {isLoading && <LoadingSkeleton />}
+        {isLoading && (
+          <LoadingSkeleton
+            providerMode={activeProviderMode}
+            configuredProviders={providerAvailability}
+          />
+        )}
 
         {/* Input Form State (when no report loaded) */}
         {!data && !isLoading && (
@@ -164,8 +182,8 @@ export default function Home() {
             {/* Export Toolbar */}
             <ExportToolbar data={data} onReset={handleReset} />
 
-            {/* 3 Tabs Navigation Bar */}
-            <div className="flex border-b border-slate-200 dark:border-slate-800/80 gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
+            {/* 4 Tabs Navigation Bar */}
+            <div className="no-print flex border-b border-slate-200 dark:border-slate-800/80 gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
               {/* Tab 1: Overview & Matrix */}
               <button
                 type="button"
@@ -246,7 +264,10 @@ export default function Home() {
                 />
               )}
               {activeTab === "battlecards" && (
-                <BattlecardsTab battlecards={data.battlecards} />
+                <BattlecardsTab
+                  battlecards={data.battlecards}
+                  providerBreakdown={data.provider_breakdown}
+                />
               )}
               {activeTab === "visual_analytics" && (
                 <VisualAnalyticsTab data={data} />
@@ -265,7 +286,7 @@ export default function Home() {
       />
 
       {/* Footer */}
-      <footer className="w-full border-t border-slate-200 dark:border-slate-800 py-6 mt-12 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xs text-xs text-slate-500 dark:text-slate-400">
+      <footer className="no-print w-full border-t border-slate-200 dark:border-slate-800 py-6 mt-12 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xs text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-800 dark:text-slate-200">BenchMarkr</span>

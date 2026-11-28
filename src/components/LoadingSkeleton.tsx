@@ -1,37 +1,66 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, CheckCircle2, Globe, Sparkles, Shield, BarChart3, Swords } from "lucide-react";
+import {
+  Loader2,
+  CheckCircle2,
+  Globe,
+  Sparkles,
+  Shield,
+  BarChart3,
+  Swords,
+  GitMerge,
+} from "lucide-react";
+import { AIProviderId, LLMProvider, ProvidersAvailabilityResponse } from "@/types";
+
+interface LoadingSkeletonProps {
+  providerMode?: LLMProvider;
+  configuredProviders?: ProvidersAvailabilityResponse | null;
+}
 
 const STAGES = [
   {
     icon: Globe,
     title: "Parallel Web Scraping with Jina Reader",
-    description: "Extracting clean markdown content and tech specs from all URLs simultaneously...",
+    description:
+      "Extracting clean markdown content and tech specs from all URLs simultaneously...",
   },
   {
     icon: Sparkles,
     title: "Synthesizing Positioning & Target ICP",
-    description: "Categorizing competitors into Direct, Indirect, and Emerging tech players...",
+    description:
+      "Categorizing competitors into Direct, Indirect, and Emerging tech players...",
   },
   {
     icon: BarChart3,
-    title: "Building 8-Feature Comparison Matrix",
-    description: "Scoring architectural parity, APIs, enterprise SSO, and developer tooling...",
+    title: "Building 8-Feature Matrix & Strategy Charts",
+    description:
+      "Scoring architectural parity, positioning map coordinates, and Blue Ocean curves...",
   },
   {
     icon: Shield,
-    title: "Calculating CPM (Competitive Profile Matrix)",
-    description: "Normalizing weights to 1.00 and scoring 6 strategic Key Success Factors...",
+    title: "Calculating CPM & Consensus Agreement",
+    description:
+      "Normalizing weights to 1.00 and scoring 6 strategic Key Success Factors...",
   },
   {
     icon: Swords,
     title: "Generating Tactical Sales Battlecards",
-    description: "Drafting discovery trap questions, landmines, proof points, and objection scripts...",
+    description:
+      "Drafting discovery trap questions, landmines, proof points, and objection scripts...",
   },
 ];
 
-export function LoadingSkeleton() {
+const PROVIDER_PILLS: Array<{ id: AIProviderId; label: string; modelHint: string }> = [
+  { id: "gemini", label: "Google Gemini", modelHint: "gemini-4-hydrogen" },
+  { id: "anthropic", label: "Anthropic Claude", modelHint: "claude-sonnet-5-5" },
+  { id: "openai", label: "OpenAI", modelHint: "gpt-6.2-sol" },
+];
+
+export function LoadingSkeleton({
+  providerMode = "auto",
+  configuredProviders,
+}: LoadingSkeletonProps) {
   const [currentStage, setCurrentStage] = useState(0);
 
   useEffect(() => {
@@ -41,27 +70,100 @@ export function LoadingSkeleton() {
     return () => clearInterval(interval);
   }, []);
 
+  const isConsensus = providerMode === "consensus";
+
   return (
     <div className="w-full max-w-5xl mx-auto space-y-8 py-6">
       {/* Progress tracker box */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl shadow-indigo-500/5">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Loader2 className="w-5 h-5 animate-spin" />
+              {isConsensus ? (
+                <GitMerge className="w-5 h-5 animate-pulse" />
+              ) : (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              )}
             </div>
             <div>
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg">
-                Analyzing Tech Competitors
+                {isConsensus
+                  ? "Running Multi-AI Consensus Engine"
+                  : "Analyzing Tech Competitors"}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Running real-time extraction and multi-model AI intelligence synthesis
+                {isConsensus
+                  ? "Executing Gemini, Claude & OpenAI in parallel and merging scores mathematically"
+                  : "Running parallel web extraction and multi-model intelligence synthesis"}
               </p>
             </div>
           </div>
           <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
             Step {currentStage + 1} of {STAGES.length}
           </span>
+        </div>
+
+        {/* Live Multi-Provider Status Pills */}
+        <div className="mb-6 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
+            <span>
+              {isConsensus
+                ? "Parallel Provider Dispatch (35s timeout per engine)"
+                : `Active Routing Mode: ${providerMode.toUpperCase()}`}
+            </span>
+            <span className="font-mono text-indigo-500">Promise.allSettled</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {PROVIDER_PILLS.map((pill) => {
+              const isConfigured = configuredProviders
+                ? configuredProviders[pill.id]
+                : true;
+              const isActive =
+                (isConsensus && isConfigured) ||
+                providerMode === pill.id ||
+                (providerMode === "auto" && isConfigured);
+
+              return (
+                <div
+                  key={pill.id}
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs transition-all ${
+                    isActive
+                      ? "bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700/70 text-indigo-900 dark:text-indigo-100"
+                      : "bg-slate-100/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-400 opacity-65"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {isActive ? (
+                      <Loader2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 animate-spin shrink-0" />
+                    ) : (
+                      <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                    )}
+                    <div className="truncate">
+                      <p className="font-bold truncate">{pill.label}</p>
+                      <p className="text-[10px] opacity-75 font-mono truncate">
+                        {pill.modelHint}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase shrink-0 ${
+                      isActive
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-200 dark:bg-slate-800 text-slate-500"
+                    }`}
+                  >
+                    {isActive
+                      ? isConsensus
+                        ? "Parallel"
+                        : providerMode === "auto"
+                        ? "Ready"
+                        : "Active"
+                      : "Standby"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Steps display */}
@@ -122,7 +224,6 @@ export function LoadingSkeleton() {
 
       {/* Shimmer Skeletons for UI Dashboard */}
       <div className="space-y-6">
-        {/* Metric cards skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
             <div
@@ -136,7 +237,6 @@ export function LoadingSkeleton() {
           ))}
         </div>
 
-        {/* Matrix table skeleton */}
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="h-6 w-48 bg-slate-200 dark:bg-slate-800 rounded-md animate-pulse" />

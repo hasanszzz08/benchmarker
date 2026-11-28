@@ -1,7 +1,18 @@
 export type CompetitorCategory = "Direct" | "Indirect" | "Emerging";
 export type FeatureStatus = "Yes" | "No" | "Partial";
 export type AIProviderId = "gemini" | "anthropic" | "openai";
-export type LLMProvider = "auto" | AIProviderId;
+export type LLMProvider = "auto" | "consensus" | AIProviderId;
+
+export interface ProviderPerspective {
+  provider: AIProviderId;
+  label: string;
+  modelUsed: string;
+  cpm_user_total: number;
+  white_space_opportunity: string;
+  biggest_threat: string;
+  top_3_moves: StrategicMove[];
+  battlecards: Battlecard[];
+}
 
 export interface ProvidersAvailabilityResponse {
   gemini: boolean;
@@ -143,9 +154,14 @@ export interface UserProductProfile {
 export interface AnalysisResponse {
   id: string;
   analyzed_at: string;
+  mode?: "consensus" | "single";
   provider_used?: AIProviderId | string;
+  providers_used?: string[];
   model_used?: string;
   fallback_triggered?: boolean;
+  consensus_confidence?: number;
+  consensus_notice?: string;
+  provider_breakdown?: Record<string, ProviderPerspective>;
   user_product: UserProductProfile;
   competitors: CompetitorProfile[];
   comparison_matrix: ComparisonMatrix;

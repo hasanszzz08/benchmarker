@@ -44,33 +44,33 @@ export function CpmScorecardTab({
   const highestScore = scoresList[0]?.score || 4.0;
 
   const renderRatingBadge = (rating: number) => {
-    switch (rating) {
-      case 4:
-        return (
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-            4 · Major Strength
-          </span>
-        );
-      case 3:
-        return (
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
-            3 · Minor Strength
-          </span>
-        );
-      case 2:
-        return (
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-            2 · Minor Weakness
-          </span>
-        );
-      case 1:
-      default:
-        return (
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-            1 · Major Weakness
-          </span>
-        );
+    const displayVal = rating % 1 === 0 ? rating.toString() : rating.toFixed(1);
+    if (rating >= 3.5) {
+      return (
+        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+          {displayVal} · Major Strength
+        </span>
+      );
     }
+    if (rating >= 2.5) {
+      return (
+        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+          {displayVal} · Minor Strength
+        </span>
+      );
+    }
+    if (rating >= 1.5) {
+      return (
+        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+          {displayVal} · Minor Weakness
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+        {displayVal} · Major Weakness
+      </span>
+    );
   };
 
   return (

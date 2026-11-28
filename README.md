@@ -91,7 +91,7 @@ ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 ```
 
-When multiple providers are configured, **Auto (Smart Fallback)** runs **Gemini → Claude → OpenAI** in priority order and fails over automatically on errors or rate limits.
+When multiple providers are configured, **Auto (Smart Fallback)** runs **Gemini → Claude → OpenAI** in priority order and fails over automatically on errors or rate limits. **Consensus Mode (All 3 AIs)** executes all configured engines in parallel (`Promise.allSettled` with 35s individual timeouts), mathematically merges CPM scores, Positioning Map, and Blue Ocean curves, tallies feature matrix majority votes, and calculates a Consensus Confidence agreement score.
 
 ### 3. Run Development Server
 
@@ -156,6 +156,7 @@ BenchMarkr/
 │   ├── lib/
 │   │   ├── ai/
 │   │   │   ├── providers.ts        # Gemini, Claude & OpenAI SDKs + fallback router
+│   │   │   ├── consensus.ts        # Parallel Consensus Engine & mathematical merger
 │   │   │   └── sanitizer.ts        # Shared JSON prompt & strict output sanitizer
 │   │   ├── visual-analytics.ts     # Visual analytics & strategy helpers
 │   │   ├── scraper.ts              # Parallel Jina Reader scraper with fallback

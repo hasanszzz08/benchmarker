@@ -150,14 +150,24 @@ ${b.when_they_win.map((w) => `- ⚠️ ${w}`).join("\n")}
     .join("\n");
 
   const providerDisplay =
-    data.provider_used === "gemini"
+    data.provider_used === "consensus"
+      ? `Consensus Mode (${(data.providers_used || [])
+          .map((p) =>
+            p === "gemini" ? "Gemini" : p === "anthropic" ? "Claude" : "OpenAI"
+          )
+          .join(" + ")})`
+      : data.provider_used === "gemini"
       ? "Gemini"
       : data.provider_used === "anthropic"
       ? "Claude"
       : data.provider_used === "openai"
       ? "OpenAI"
       : data.provider_used || "Multi-Model AI";
-  const engineLabel = `Powered by ${providerDisplay}${
+  const consensusMeta =
+    data.mode === "consensus" && typeof data.consensus_confidence === "number"
+      ? ` · ${data.consensus_confidence}% Agreement`
+      : "";
+  const engineLabel = `Powered by ${providerDisplay}${consensusMeta}${
     data.fallback_triggered ? " (Fallback)" : ""
   }${data.model_used ? ` · ${data.model_used}` : ""}`;
 
