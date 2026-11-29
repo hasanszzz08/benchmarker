@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { InputForm } from "@/components/InputForm";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
-import { ReportDashboard } from "@/components/ReportDashboard";
+import { ReportDashboard, DashboardTabId } from "@/components/ReportDashboard";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
 import { ChangeRadarDrawer } from "@/components/ChangeRadarDrawer";
+import { SAMPLE_DEMO_REPORT } from "@/lib/sampleReport";
 import {
   AnalysisResponse,
   LLMConfigOverride,
@@ -22,7 +23,63 @@ import {
   saveWatchedLocalList,
   upsertWatchedLocal,
 } from "@/lib/storage";
-import { AlertCircle, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BarChart3,
+  Crosshair,
+  GitMerge,
+  Globe,
+  Play,
+  Radio,
+  SlidersHorizontal,
+} from "lucide-react";
+
+const FEATURE_ORBIT = [
+  {
+    icon: Globe,
+    title: "Live Jina Scraping",
+    description:
+      "Extracts clean, LLM-ready Markdown directly from competitor homepages, pricing tables, and docs in seconds.",
+  },
+  {
+    icon: GitMerge,
+    title: "Multi-AI Consensus",
+    description:
+      "Dispatches Gemini, Claude, and OpenAI simultaneously, merges CPM weights mathematically, and quantifies model agreement.",
+  },
+  {
+    icon: BarChart3,
+    title: "Visual Strategy Charts",
+    description:
+      "Interactive quadrant positioning maps, Blue Ocean strategy curves, and Recharts score comparisons built for leadership decks.",
+  },
+  {
+    icon: Crosshair,
+    title: "Lethal Sales Battlecards",
+    description:
+      "Generates deal-winning elevator killshots, trap questions, landmines, and objection scripts per competitor.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "CPM Weighted Scoring",
+    description:
+      "Benchmarks your product across 6 weighted industry Key Success Factors with transparent numeric ratings and proof.",
+  },
+  {
+    icon: Radio,
+    title: "Weekly Change Radar",
+    description:
+      "Tracks live competitor URL hashes in Supabase via Vercel Cron and diffs messaging or pricing shifts automatically.",
+  },
+];
+
+const ORBIT_STATS = [
+  { value: "3×", label: "Multi-Model Consensus" },
+  { value: "8+", label: "Parity Dimensions" },
+  { value: "67%", label: "Higher Win-Rate Potential" },
+  { value: "<45s", label: "Full Intel Generation" },
+];
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +99,10 @@ export default function Home() {
   const [watchingBusyUrl, setWatchingBusyUrl] = useState<string | null>(null);
   const [isCheckingRadar, setIsCheckingRadar] = useState(false);
   const [lastCheckSummary, setLastCheckSummary] = useState<string | null>(null);
+  const [dashboardTabReq, setDashboardTabReq] = useState<{
+    tab: DashboardTabId;
+    seq: number;
+  } | null>(null);
 
   useEffect(() => {
     setSavedCount(getRecentReports().length);
@@ -137,14 +198,15 @@ export default function Home() {
         } else if (Array.isArray(json.results)) {
           const updated = watchedList.map((existing) => {
             const match = json.results.find(
-              (r: any) => r.url === existing.url
+              (r: { url: string }) => r.url === existing.url
             );
             if (!match) return existing;
             return {
               ...existing,
               last_content_hash: match.newHash || existing.last_content_hash,
               last_snapshot: match.newSnapshot || existing.last_snapshot,
-              last_change_summary: match.summary ?? existing.last_change_summary,
+              last_change_summary:
+                match.summary ?? existing.last_change_summary,
               last_checked_at: match.lastCheckedAt || new Date().toISOString(),
             };
           });
@@ -189,7 +251,9 @@ export default function Home() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || `Server responded with ${response.status}`);
+        throw new Error(
+          result.error || `Server responded with ${response.status}`
+        );
       }
 
       if (!result.data) {
@@ -224,73 +288,302 @@ export default function Home() {
     setError(null);
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors">
-      {/* Header */}
-      <Header
-        onOpenHistory={() => setIsHistoryOpen(true)}
-        savedCount={savedCount}
-        onOpenRadar={() => setIsRadarOpen(true)}
-        watchedCount={watchedList.length}
-      />
+  const handleLoadSampleDemo = () => {
+    setError(null);
+    setData(SAMPLE_DEMO_REPORT);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+  const scrollToAnalyzer = () => {
+    if (data) {
+      setData(null);
+      setError(null);
+      setTimeout(() => {
+        document
+          .getElementById("analyzer")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    } else {
+      document
+        .getElementById("analyzer")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Top Hero Scrim wrapping Header + Landing Hero */}
+      <div className="hero-scrim w-full">
+        <Header
+          onOpenHistory={() => setIsHistoryOpen(true)}
+          savedCount={savedCount}
+          onOpenRadar={() => setIsRadarOpen(true)}
+          watchedCount={watchedList.length}
+          onNavigateAnalyzer={scrollToAnalyzer}
+          onNavigateAnalytics={() => {
+            if (data) {
+              setDashboardTabReq({ tab: "visual_analytics", seq: Date.now() });
+              document
+                .getElementById("dashboard-top")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else {
+              document
+                .getElementById("analytics-showcase")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        />
+
+        {/* Hero Section (Landing view when no active report or loader) */}
         {!data && !isLoading && (
-          <div className="text-center max-w-3xl mx-auto mb-10 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/80 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-              Automated B2B Competitive Intelligence
+          <section className="min-h-[88vh] flex flex-col justify-between px-6 pt-8 pb-10 max-w-[1180px] mx-auto">
+            <div className="flex-1 flex flex-col items-center justify-center text-center -translate-y-[4vh] sm:-translate-y-[6vh]">
+              <span
+                data-reveal
+                style={{ ["--rd" as string]: "20ms" }}
+                className="eyebrow"
+              >
+                Automated B2B Competitive Intelligence
+              </span>
+
+              <h1
+                data-reveal
+                style={{ ["--rd" as string]: "60ms" }}
+                className="text-[clamp(34px,5.2vw,64px)] font-extrabold leading-[1.04] tracking-[-0.03em] max-w-[15ch] text-[#f3f6ff] drop-shadow-[0_2px_50px_rgba(0,0,0,0.55)]"
+              >
+                Outmaneuver Your Tech{" "}
+                <span className="mint-gradient-text">Competitors</span>
+              </h1>
+
+              <p
+                data-reveal
+                style={{ ["--rd" as string]: "180ms" }}
+                className="mt-6 max-w-[590px] text-[clamp(16px,2vw,19px)] leading-[1.6] text-[#9aa6c4] drop-shadow-[0_1px_24px_rgba(0,0,0,0.55)]"
+              >
+                Scrape live pricing and positioning with Jina Reader, synthesize
+                Multi-AI Consensus across Gemini, Claude &amp; OpenAI, and arm
+                your GTM team with executive analytics and battlecards.
+              </p>
+
+              <div
+                data-reveal
+                style={{ ["--rd" as string]: "300ms" }}
+                className="mt-9 flex flex-wrap items-center justify-center gap-3.5"
+              >
+                <button
+                  type="button"
+                  onClick={scrollToAnalyzer}
+                  className="btn btn-primary"
+                >
+                  <span>Launch Live Analysis</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLoadSampleDemo}
+                  className="btn btn-outline"
+                >
+                  <Play className="w-4 h-4 text-[#5df0a8]" />
+                  <span>Load Sample Demo</span>
+                </button>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
-              Win Against Your{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500">
-                Tech Competitors
-              </span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              Enter your product URL and up to 3 competitors. BenchMarkr scrapes clean live
-              markdown using Jina Reader, analyzes positioning with Multi-AI Consensus,
-              publishes shareable cloud links, and monitors competitor sites automatically.
-            </p>
-          </div>
+            {/* Subtle Tech Strip */}
+            <div
+              data-reveal
+              style={{ ["--rd" as string]: "420ms" }}
+              className="text-center pt-4 pb-4"
+            >
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#6b7796] mb-3.5">
+                Powered by multi-model intelligence &amp; cloud infra
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 text-[15px] sm:text-[17px] font-bold text-[#6b7796]">
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  Jina Reader
+                </span>
+                <span className="text-[#5df0a8]/40">·</span>
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  Gemini
+                </span>
+                <span className="text-[#5df0a8]/40">·</span>
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  Claude
+                </span>
+                <span className="text-[#5df0a8]/40">·</span>
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  OpenAI
+                </span>
+                <span className="text-[#5df0a8]/40">·</span>
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  Recharts
+                </span>
+                <span className="text-[#5df0a8]/40">·</span>
+                <span className="hover:text-[#f3f6ff] transition-colors">
+                  Supabase
+                </span>
+              </div>
+            </div>
+          </section>
         )}
+      </div>
 
+      {/* Main Content Area */}
+      <main className="flex-1 w-full">
         {/* Error Alert */}
         {error && (
-          <div className="max-w-4xl mx-auto mb-8 p-4 sm:p-5 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-2xl text-rose-800 dark:text-rose-200 flex items-start gap-3 shadow-sm">
-            <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-            <div className="flex-1 text-xs sm:text-sm">
-              <p className="font-bold">Analysis Generation Encountered an Issue</p>
-              <p className="mt-1 text-rose-700 dark:text-rose-300">{error}</p>
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 mb-8">
+            <div className="p-4 sm:p-5 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-200 flex items-start gap-3 backdrop-blur-md">
+              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <div className="flex-1 text-xs sm:text-sm">
+                <p className="font-bold text-rose-100">
+                  Analysis Generation Encountered an Issue
+                </p>
+                <p className="mt-1 text-rose-300">{error}</p>
+              </div>
             </div>
           </div>
         )}
 
         {/* Loading State */}
         {isLoading && (
-          <LoadingSkeleton
-            providerMode={activeProviderMode}
-            configuredProviders={providerAvailability}
-          />
+          <section className="max-w-[1180px] mx-auto px-4 sm:px-6 py-8">
+            <LoadingSkeleton
+              providerMode={activeProviderMode}
+              configuredProviders={providerAvailability}
+            />
+          </section>
         )}
 
-        {/* Input Form State */}
+        {/* Analyzer Command Center + Feature Orbit Grid + Stats */}
         {!data && !isLoading && (
-          <InputForm onSubmit={handleRunAnalysis} isLoading={isLoading} />
+          <>
+            <section
+              id="analyzer"
+              className="section-wrap !pt-10 sm:!pt-16"
+            >
+              <div className="text-center max-w-[680px] mx-auto mb-10 sm:mb-12">
+                <span data-reveal className="eyebrow">
+                  Intelligence Command Center
+                </span>
+                <h2
+                  data-reveal
+                  style={{ ["--rd" as string]: "80ms" }}
+                  className="text-[clamp(28px,4vw,46px)] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#f3f6ff]"
+                >
+                  Benchmark any market orbit live
+                </h2>
+                <p
+                  data-reveal
+                  style={{ ["--rd" as string]: "160ms" }}
+                  className="mt-4 text-base sm:text-[17px] leading-[1.6] text-[#9aa6c4]"
+                >
+                  Enter your URL and up to three rivals, pick Consensus or a
+                  single engine, and generate verified scorecards and battlecards.
+                </p>
+              </div>
+
+              <div data-reveal style={{ ["--rd" as string]: "220ms" }}>
+                <InputForm onSubmit={handleRunAnalysis} isLoading={isLoading} />
+              </div>
+            </section>
+
+            {/* Feature Orbit Grid */}
+            <section id="features" className="section-wrap">
+              <div className="text-center max-w-[680px] mx-auto mb-12 sm:mb-16">
+                <span data-reveal className="eyebrow">
+                  Everything in orbit
+                </span>
+                <h2
+                  data-reveal
+                  style={{ ["--rd" as string]: "80ms" }}
+                  className="text-[clamp(30px,4.4vw,50px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-[#f3f6ff] drop-shadow-[0_2px_40px_rgba(0,0,0,0.6)]"
+                >
+                  One platform to decode your competitive landscape
+                </h2>
+                <p
+                  data-reveal
+                  style={{ ["--rd" as string]: "160ms" }}
+                  className="mt-4 text-[17px] sm:text-[18px] leading-[1.65] text-[#9aa6c4]"
+                >
+                  Unify live scraping, multi-model consensus math, visual
+                  strategy mapping, and weekly change tracking in one telemetry
+                  surface.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
+                {FEATURE_ORBIT.map((item, idx) => {
+                  const Icon = item.icon;
+                  return (
+                    <article
+                      key={item.title}
+                      data-reveal
+                      style={{ ["--rd" as string]: `${idx * 90}ms` }}
+                      className="card"
+                    >
+                      <div className="card-icon mb-5">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <h3 className="text-[19px] font-bold text-[#f3f6ff] mb-2.5">
+                        {item.title}
+                      </h3>
+                      <p className="text-[15px] leading-[1.6] text-[#9aa6c4]">
+                        {item.description}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Stats Strip */}
+            <section id="analytics-showcase" className="section-wrap !pt-0">
+              <div className="text-center max-w-[640px] mx-auto mb-10">
+                <span data-reveal className="eyebrow">
+                  Built for velocity
+                </span>
+                <h2
+                  data-reveal
+                  style={{ ["--rd" as string]: "80ms" }}
+                  className="text-[clamp(26px,3.8vw,42px)] font-extrabold leading-[1.08] tracking-[-0.02em] text-[#f3f6ff]"
+                >
+                  Signal over noise, across every deal
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[18px]">
+                {ORBIT_STATS.map((stat, idx) => (
+                  <div
+                    key={stat.label}
+                    data-reveal
+                    style={{ ["--rd" as string]: `${idx * 80}ms` }}
+                    className="stat"
+                  >
+                    <div className="stat-value">{stat.value}</div>
+                    <div className="stat-label">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </>
         )}
 
-        {/* Dashboard State */}
+        {/* Active Report Dashboard State */}
         {data && !isLoading && (
-          <ReportDashboard
-            data={data}
-            onReset={handleReset}
-            watchedUrls={watchedUrls}
-            watchingBusyUrl={watchingBusyUrl}
-            onToggleWatch={handleToggleWatch}
-          />
+          <section
+            id="dashboard-top"
+            className="max-w-[1180px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-10"
+          >
+            <ReportDashboard
+              data={data}
+              onReset={handleReset}
+              watchedUrls={watchedUrls}
+              watchingBusyUrl={watchingBusyUrl}
+              onToggleWatch={handleToggleWatch}
+              externalTabRequest={dashboardTabReq}
+            />
+          </section>
         )}
       </main>
 
@@ -316,20 +609,17 @@ export default function Home() {
       />
 
       {/* Footer */}
-      <footer className="no-print w-full border-t border-slate-200 dark:border-slate-800 py-6 mt-12 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xs text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800 dark:text-slate-200">BenchMarkr</span>
-            <span>—</span>
-            <span>Tech Competitor Intelligence SaaS</span>
+      <footer className="no-print w-full border-t border-[var(--line)] mt-14">
+        <div className="max-w-[1180px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-[9px] font-extrabold text-[15px] tracking-[0.16em] text-[#f3f6ff]">
+            <span aria-hidden="true" className="text-[#5df0a8] text-xs">
+              ▲
+            </span>
+            <span>BENCHMARKR</span>
           </div>
-          <div className="flex items-center gap-4 text-[11px]">
-            <span>Next.js App Router (maxDuration = 60)</span>
-            <span>•</span>
-            <span>Supabase + Vercel Cron</span>
-            <span>•</span>
-            <span>Multi-AI Consensus</span>
-          </div>
+          <p className="text-[13px] text-[#6b7796] text-center sm:text-right">
+            © 2026 Benchmarker — Built by Sayed Hasan.
+          </p>
         </div>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnalysisResponse } from "@/types";
 import { ExportToolbar } from "@/components/ExportToolbar";
 import { OverviewMatrixTab } from "@/components/Tabs/OverviewMatrixTab";
@@ -9,7 +9,7 @@ import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
 import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
 import { BarChart3, Layers, Shield, Swords } from "lucide-react";
 
-type ActiveTab =
+export type DashboardTabId =
   | "overview_matrix"
   | "cpm_scorecard"
   | "battlecards"
@@ -23,6 +23,7 @@ interface ReportDashboardProps {
   watchedUrls?: Set<string>;
   watchingBusyUrl?: string | null;
   onToggleWatch?: (url: string) => void;
+  externalTabRequest?: { tab: DashboardTabId; seq: number } | null;
 }
 
 export function ReportDashboard({
@@ -33,8 +34,16 @@ export function ReportDashboard({
   watchedUrls,
   watchingBusyUrl,
   onToggleWatch,
+  externalTabRequest,
 }: ReportDashboardProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview_matrix");
+  const [activeTab, setActiveTab] =
+    useState<DashboardTabId>("overview_matrix");
+
+  useEffect(() => {
+    if (externalTabRequest && externalTabRequest.seq > 0) {
+      setActiveTab(externalTabRequest.tab);
+    }
+  }, [externalTabRequest]);
 
   return (
     <div className="space-y-6">
@@ -46,51 +55,69 @@ export function ReportDashboard({
       />
 
       {/* 4 Tabs Navigation Bar */}
-      <div className="no-print flex border-b border-slate-200 dark:border-slate-800/80 gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
+      <div className="no-print flex glass-panel p-1.5 gap-1.5 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab("overview_matrix")}
-          className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-4 font-bold text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap ${
             activeTab === "overview_matrix"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+              ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] shadow-md shadow-[#5df0a8]/25"
+              : "text-[#9aa6c4] hover:text-[#f3f6ff] hover:bg-white/5"
           }`}
         >
           <Layers className="w-4 h-4" />
           <span>1. Overview &amp; Matrix</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px] font-mono">
-            8 Features
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+              activeTab === "overview_matrix"
+                ? "bg-[#032018]/15 text-[#032018]"
+                : "bg-white/10 text-[#9aa6c4]"
+            }`}
+          >
+            {data.comparison_matrix.features.length} Features
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("cpm_scorecard")}
-          className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-4 font-bold text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap ${
             activeTab === "cpm_scorecard"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+              ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] shadow-md shadow-[#5df0a8]/25"
+              : "text-[#9aa6c4] hover:text-[#f3f6ff] hover:bg-white/5"
           }`}
         >
           <Shield className="w-4 h-4" />
           <span>2. CPM Scorecard</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-mono">
-            6 KSFs
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+              activeTab === "cpm_scorecard"
+                ? "bg-[#032018]/15 text-[#032018]"
+                : "bg-[#3a6cff]/20 text-[#9fc4ff]"
+            }`}
+          >
+            {data.cpm_scores.factors.length} KSFs
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("battlecards")}
-          className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-4 font-bold text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap ${
             activeTab === "battlecards"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+              ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] shadow-md shadow-[#5df0a8]/25"
+              : "text-[#9aa6c4] hover:text-[#f3f6ff] hover:bg-white/5"
           }`}
         >
           <Swords className="w-4 h-4" />
           <span>3. Sales Battlecards</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 text-[10px] font-mono">
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+              activeTab === "battlecards"
+                ? "bg-[#032018]/15 text-[#032018]"
+                : "bg-[#ffd27a]/15 text-[#ffd27a]"
+            }`}
+          >
             {data.battlecards.length} Cards
           </span>
         </button>
@@ -98,15 +125,21 @@ export function ReportDashboard({
         <button
           type="button"
           onClick={() => setActiveTab("visual_analytics")}
-          className={`flex items-center gap-2 py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 py-2.5 px-4 font-bold text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap ${
             activeTab === "visual_analytics"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-t-xl"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"
+              ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] shadow-md shadow-[#5df0a8]/25"
+              : "text-[#9aa6c4] hover:text-[#f3f6ff] hover:bg-white/5"
           }`}
         >
           <BarChart3 className="w-4 h-4" />
           <span>4. Visual Analytics &amp; Strategy</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-mono">
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+              activeTab === "visual_analytics"
+                ? "bg-[#032018]/15 text-[#032018]"
+                : "bg-[#5df0a8]/15 text-[#5df0a8]"
+            }`}
+          >
             4 Charts
           </span>
         </button>

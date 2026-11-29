@@ -300,32 +300,32 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
   return (
     <div className="w-full max-w-4xl mx-auto">
       {/* Presets Bar */}
-      <div className="mb-6 bg-slate-100/80 dark:bg-slate-900/60 p-3 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80">
-        <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-indigo-500" />
+      <div className="mb-6 glass-panel p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5df0a8] flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-[#5df0a8]" />
             Quick Test Scenarios (1-Click Fill)
           </span>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-[#9aa6c4]">
             Click to autofill sample URLs
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {PRESETS.map((preset) => (
             <button
               key={preset.label}
               type="button"
               disabled={isLoading}
               onClick={() => handleApplyPreset(preset)}
-              className="text-left px-3 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700/70 hover:border-indigo-300 dark:hover:border-indigo-600/50 transition-all group disabled:opacity-50"
+              className="text-left px-3.5 py-2.5 rounded-xl bg-[#040a1e]/60 hover:bg-[#5df0a8]/10 border border-[var(--line)] hover:border-[#5df0a8]/40 transition-all group disabled:opacity-50"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5df0a8]">
                   {preset.category}
                 </span>
-                <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#9aa6c4] group-hover:text-[#5df0a8] group-hover:translate-x-0.5 transition-all" />
               </div>
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+              <p className="text-xs font-semibold text-[#f3f6ff] mt-0.5 truncate">
                 {preset.label}
               </p>
             </button>
@@ -333,29 +333,29 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
         </div>
       </div>
 
-      {/* Main Form Box */}
-      <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-none p-6 sm:p-8">
+      {/* Main Command Center Box */}
+      <div className="glass-panel-strong p-6 sm:p-8">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Section 1: User's Product */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="user-url"
-                className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2"
+                className="text-sm font-bold text-[#f3f6ff] flex items-center gap-2.5"
               >
-                <div className="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center text-xs font-black">
+                <div className="w-6 h-6 rounded-full bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] flex items-center justify-center text-xs font-black shadow-sm shadow-[#5df0a8]/40">
                   1
                 </div>
                 Your Product or Website URL
-                <span className="text-rose-500 font-bold">*</span>
+                <span className="text-[#ffd27a] font-bold">*</span>
               </label>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#9aa6c4]">
                 Subject of the battlecards
               </span>
             </div>
 
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#6b7796]">
                 <Globe className="w-4 h-4" />
               </div>
               <input
@@ -365,24 +365,24 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 value={userUrl}
                 onChange={(e) => setUserUrl(e.target.value)}
                 placeholder="https://yourproduct.com"
-                className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                className="w-full pl-10 pr-4 py-3 bg-[#040a1e]/70 border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] placeholder-[#6b7796] text-sm focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70 focus:border-[#5df0a8] transition-all"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <label
                   htmlFor="user-desc"
-                  className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
+                  className="text-xs font-medium text-[#9aa6c4] flex items-center gap-1.5"
                 >
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
+                  <FileText className="w-3.5 h-3.5 text-[#5df0a8]" />
                   Product Description / Key Positioning{" "}
-                  <span className="text-slate-400 text-[11px] font-normal">
+                  <span className="text-[#6b7796] text-[11px] font-normal">
                     (Optional)
                   </span>
                 </label>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#6b7796]">
                   Help the AI understand your unfair advantage
                 </span>
               </div>
@@ -393,24 +393,24 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 value={userDescription}
                 onChange={(e) => setUserDescription(e.target.value)}
                 placeholder="e.g. Next-gen developer platform with instant vector search, edge sync, and flat-rate pricing without seat markups."
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none"
+                className="w-full px-3.5 py-2.5 bg-[#040a1e]/70 border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] placeholder-[#6b7796] text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70 focus:border-[#5df0a8] transition-all resize-none"
               />
             </div>
           </div>
 
-          <div className="border-t border-slate-100 dark:border-slate-800/80 my-2" />
+          <div className="border-t border-[var(--line)] my-2" />
 
           {/* Section 2: Competitor URLs */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-violet-600 text-white flex items-center justify-center text-xs font-black">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-sm font-bold text-[#f3f6ff] flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded-full bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] flex items-center justify-center text-xs font-black shadow-sm shadow-[#5df0a8]/40">
                   2
                 </div>
                 Competitor URLs (1 to 3)
-                <span className="text-rose-500 font-bold">*</span>
+                <span className="text-[#ffd27a] font-bold">*</span>
               </label>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#9aa6c4]">
                 {competitorUrls.length} of 3 maximum
               </span>
             </div>
@@ -419,7 +419,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
               {competitorUrls.map((url, index) => (
                 <div key={index} className="flex items-center gap-2">
                   <div className="relative flex-1">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-xs font-mono font-bold">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#5df0a8]/80 text-xs font-mono font-bold">
                       #{index + 1}
                     </div>
                     <input
@@ -430,7 +430,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                         handleCompetitorChange(index, e.target.value)
                       }
                       placeholder={`https://competitor-${index + 1}.com`}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#040a1e]/70 border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] placeholder-[#6b7796] text-sm focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70 focus:border-[#5df0a8] transition-all"
                     />
                   </div>
 
@@ -439,7 +439,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       type="button"
                       disabled={isLoading}
                       onClick={() => handleRemoveCompetitor(index)}
-                      className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-all"
+                      className="p-2.5 text-[#9aa6c4] hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all"
                       title="Remove competitor"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -454,7 +454,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 type="button"
                 disabled={isLoading}
                 onClick={handleAddCompetitor}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 py-1 px-2.5 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-all"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5df0a8] hover:text-[#f3f6ff] py-1.5 px-3 rounded-full bg-[#5df0a8]/10 hover:bg-[#5df0a8]/20 border border-[#5df0a8]/25 transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Another Competitor ({3 - competitorUrls.length} remaining)
@@ -462,33 +462,33 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
             )}
           </div>
 
-          <div className="border-t border-slate-100 dark:border-slate-800/80 my-2" />
+          <div className="border-t border-[var(--line)] my-2" />
 
-          {/* Section 3: AI Engine Selector (Phase 3 Multi-AI Provider) */}
-          <div className="space-y-3.5 bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-4">
+          {/* Section 3: AI Engine Selector (Phase 3 & Phase 4 Multi-AI) */}
+          <div className="space-y-4 bg-[#040a1e]/55 border border-[var(--line)] rounded-2xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-emerald-600 text-white flex items-center justify-center text-xs font-black">
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded-full bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] flex items-center justify-center text-xs font-black shadow-sm shadow-[#5df0a8]/40">
                   3
                 </div>
-                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <Cpu className="w-4 h-4 text-emerald-500" />
+                <span className="text-sm font-bold text-[#f3f6ff] flex items-center gap-1.5">
+                  <Cpu className="w-4 h-4 text-[#5df0a8]" />
                   AI Engine Selector
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
                 {availability === null && loadingProviders ? (
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[#9aa6c4]">
                     Checking configured providers...
                   </span>
                 ) : hasAnyProvider ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#5df0a8]/10 text-[#5df0a8] border border-[#5df0a8]/25">
                     <CheckCircle2 className="w-3 h-3" />
                     Fallback Router Active
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#ffd27a]/10 text-[#ffd27a] border border-[#ffd27a]/25">
                     <AlertCircle className="w-3 h-3" />
                     No server API keys configured
                   </span>
@@ -498,7 +498,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                   type="button"
                   disabled={loadingProviders || isLoading}
                   onClick={() => refreshProviderAvailability()}
-                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 hover:text-indigo-500 transition-colors disabled:opacity-50"
+                  className="p-1.5 rounded-lg border border-[var(--line-strong)] bg-[#060a18]/80 text-[#9aa6c4] hover:text-[#5df0a8] hover:border-[#5df0a8]/40 transition-colors disabled:opacity-50"
                   title="Refresh provider status"
                 >
                   <RefreshCw
@@ -518,38 +518,38 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 setProvider("consensus");
                 setSelectedModel("");
               }}
-              className={`w-full text-left p-3.5 rounded-xl border transition-all flex flex-wrap items-center justify-between gap-3 ${
+              className={`w-full text-left p-4 rounded-xl border transition-all flex flex-wrap items-center justify-between gap-3 ${
                 provider === "consensus"
-                  ? "bg-gradient-to-r from-indigo-600/15 via-violet-600/15 to-emerald-500/15 border-indigo-500 ring-2 ring-indigo-500/35 shadow-sm"
+                  ? "bg-gradient-to-r from-[#5df0a8]/15 via-[#3a6cff]/10 to-[#2fd38a]/15 border-[#5df0a8] ring-1 ring-[#5df0a8]/45 shadow-lg shadow-[#5df0a8]/10"
                   : !isConsensusEnabled
-                  ? "bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/70 opacity-65 cursor-not-allowed"
-                  : "bg-gradient-to-r from-indigo-50/70 to-violet-50/70 dark:from-indigo-950/30 dark:to-violet-950/30 border-indigo-200 dark:border-indigo-800/70 hover:border-indigo-400 dark:hover:border-indigo-600"
+                  ? "bg-[#040a1e]/40 border-[var(--line)] opacity-60 cursor-not-allowed"
+                  : "bg-[#060a18]/65 border-[var(--line-strong)] hover:border-[#5df0a8]/55"
               }`}
             >
               <div className="flex items-start gap-2.5">
-                <span className="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0 mt-0.5">
-                  Phase 4
+                <span className="px-2 py-1 rounded-full bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] text-[10px] font-black uppercase tracking-wider shrink-0 mt-0.5">
+                  Consensus
                 </span>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                      Consensus Mode (All 3 AIs)
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs sm:text-sm font-extrabold text-[#f3f6ff]">
+                      Multi-AI Consensus Mode (All 3 AIs)
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3a6cff]/15 text-[#9fc4ff] border border-[#3a6cff]/30">
                       Parallel Merge
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#9aa6c4] mt-0.5 leading-relaxed">
                     Runs Gemini, Claude &amp; OpenAI in parallel, averages CPM &amp; strategy scores, votes on feature parity, and calculates an Agreement Confidence score.
                   </p>
                 </div>
               </div>
 
               <span
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
+                className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${
                   isConsensusEnabled
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                    ? "bg-[#5df0a8]/15 text-[#5df0a8] border border-[#5df0a8]/35"
+                    : "bg-white/5 text-[#6b7796] border border-[var(--line)]"
                 }`}
               >
                 {isConsensusEnabled
@@ -575,37 +575,35 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       setProvider(opt.id);
                       setSelectedModel("");
                     }}
-                    className={`text-left p-2.5 rounded-xl border transition-all flex flex-col justify-between gap-1 ${
+                    className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-1 ${
                       isSelected
-                        ? "bg-indigo-600/10 dark:bg-indigo-500/20 border-indigo-500 ring-1 ring-indigo-500/40"
+                        ? "bg-[#5df0a8]/12 border-[#5df0a8] ring-1 ring-[#5df0a8]/40"
                         : isDisabled
-                        ? "bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/60 opacity-55 cursor-not-allowed"
-                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700"
+                        ? "bg-[#040a1e]/40 border-[var(--line)] opacity-50 cursor-not-allowed"
+                        : "bg-[#060a18]/65 border-[var(--line)] hover:border-[var(--line-strong)]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 w-full">
                       <span
                         className={`text-xs font-bold ${
-                          isSelected
-                            ? "text-indigo-700 dark:text-indigo-300"
-                            : "text-slate-800 dark:text-slate-200"
+                          isSelected ? "text-[#5df0a8]" : "text-[#f3f6ff]"
                         }`}
                       >
                         {opt.label}
                       </span>
                       {opt.id !== "auto" && availability !== null && (
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
                             configured
-                              ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"
-                              : "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                              ? "bg-[#5df0a8]/15 text-[#5df0a8]"
+                              : "bg-white/5 text-[#6b7796]"
                           }`}
                         >
                           {configured ? "Ready" : "No Key"}
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    <span className="text-[10px] text-[#9aa6c4] truncate">
                       {opt.subtitle}
                     </span>
                   </button>
@@ -619,7 +617,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                 <div>
                   <label
                     htmlFor="llm-model"
-                    className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"
+                    className="block text-[11px] font-semibold text-[#9aa6c4] mb-1"
                   >
                     Model Override (Optional)
                   </label>
@@ -628,7 +626,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                     disabled={isLoading}
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-xs bg-[#040a1e] border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70"
                   >
                     <option value="">Default Best Model for Provider</option>
                     {availableModelsForProvider.map((m) => (
@@ -644,7 +642,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                   <div>
                     <label
                       htmlFor="custom-model-id"
-                      className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-[11px] font-semibold text-[#9aa6c4] mb-1"
                     >
                       Custom Model ID
                     </label>
@@ -654,8 +652,8 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       disabled={isLoading}
                       value={customModel}
                       onChange={(e) => setCustomModel(e.target.value)}
-                      placeholder="e.g. claude-sonnet-4-5, gpt-4o-mini, gemini-3.8-flash"
-                      className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="e.g. claude-sonnet-4-5, gpt-4o-mini, gemini-2.5-flash"
+                      className="w-full px-3 py-2 text-xs bg-[#040a1e] border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] placeholder-[#6b7796] focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70"
                     />
                   </div>
                 )}
@@ -667,7 +665,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
               <button
                 type="button"
                 onClick={() => setShowCustomCredentials((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9aa6c4] hover:text-[#5df0a8] transition-colors"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>
@@ -683,11 +681,11 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
               </button>
 
               {showCustomCredentials && (
-                <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="mt-3 pt-3 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
                       htmlFor="custom-base-url"
-                      className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-[11px] font-medium text-[#9aa6c4] mb-1"
                     >
                       BASE_URL (optional)
                     </label>
@@ -698,13 +696,13 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       value={customBaseUrl}
                       onChange={(e) => setCustomBaseUrl(e.target.value)}
                       placeholder="http://127.0.0.1:31416/v1"
-                      className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-xs bg-[#040a1e] border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] font-mono placeholder-[#6b7796] focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="custom-api-key"
-                      className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-[11px] font-medium text-[#9aa6c4] mb-1"
                     >
                       API_KEY (optional, overrides server env)
                     </label>
@@ -715,10 +713,10 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       value={customApiKey}
                       onChange={(e) => setCustomApiKey(e.target.value)}
                       placeholder="AQ.... / sk-ant-... / sk-..."
-                      className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 text-xs bg-[#040a1e] border border-[var(--line-strong)] rounded-xl text-[#f3f6ff] font-mono placeholder-[#6b7796] focus:outline-none focus:ring-2 focus:ring-[#5df0a8]/70"
                     />
                   </div>
-                  <div className="sm:col-span-2 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6b7796]">
                     <span>
                       Keys entered here are kept in sessionStorage only and never exposed in client bundles.
                     </span>
@@ -726,7 +724,7 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
                       type="button"
                       disabled={loadingProviders || isLoading}
                       onClick={() => refreshProviderAvailability()}
-                      className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                      className="text-[#5df0a8] font-semibold hover:underline"
                     >
                       Verify Key / Load Models
                     </button>
@@ -738,8 +736,8 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
 
           {/* Error Message */}
           {error && (
-            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-rose-700 dark:text-rose-300 text-xs sm:text-sm font-medium flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs sm:text-sm font-medium flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" />
               {error}
             </div>
           )}
@@ -749,27 +747,27 @@ export function InputForm({ onSubmit, isLoading }: InputFormProps) {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:pointer-events-none transition-all text-sm sm:text-base"
+              className="btn btn-primary w-full py-4 text-sm sm:text-base font-bold"
             >
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <Sparkles className="w-4 h-4" />
               {isLoading
                 ? "Running Deep Analysis..."
                 : "Analyze Tech Competitors & Generate Battlecards"}
             </button>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-3 text-[11px] text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-4 text-[11px] text-[#9aa6c4]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5df0a8]" />
                 Parallel Jina Reader Extraction
               </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+              <span className="text-[#6b7796]">•</span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#3a6cff]" />
                 Gemini + Claude + OpenAI Fallback
               </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+              <span className="text-[#6b7796]">•</span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ffd27a]" />
                 Strict Structured JSON
               </span>
             </div>

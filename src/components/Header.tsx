@@ -1,13 +1,14 @@
 "use client";
 
-import { Crosshair, History, Sparkles, Radio } from "lucide-react";
-import { ThemeToggle } from "./ThemeToggle";
+import { History, Radio } from "lucide-react";
 
 interface HeaderProps {
   onOpenHistory: () => void;
   savedCount: number;
   onOpenRadar?: () => void;
   watchedCount?: number;
+  onNavigateAnalyzer?: () => void;
+  onNavigateAnalytics?: () => void;
 }
 
 export function Header({
@@ -15,73 +16,126 @@ export function Header({
   savedCount,
   onOpenRadar,
   watchedCount = 0,
+  onNavigateAnalyzer,
+  onNavigateAnalytics,
 }: HeaderProps) {
+  const scrollToId = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white font-bold">
-            <Crosshair className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">
-                Bench<span className="text-indigo-600 dark:text-indigo-400">Markr</span>
-              </span>
-              <span className="px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">
-                SaaS
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-              Tech Competitor Intelligence &amp; Battlecards
-            </p>
-          </div>
-        </div>
+    <header className="no-print relative z-40 w-full">
+      <nav
+        aria-label="Primary"
+        className="max-w-[1180px] mx-auto px-6 py-[22px] flex items-center justify-between gap-4"
+      >
+        {/* Left: Mint Triangle + BENCHMARKR */}
+        <a
+          href="#top"
+          className="inline-flex items-center gap-[9px] font-extrabold text-[19px] tracking-[0.16em] text-[#f3f6ff] hover:opacity-95 transition-opacity"
+        >
+          <span
+            aria-hidden="true"
+            className="text-[#5df0a8] text-[14px] -translate-y-[1px] select-none"
+          >
+            ▲
+          </span>
+          <span>BENCHMARKR</span>
+        </a>
 
-        {/* Right tools */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-            <span>Jina Reader + Multi-Model AI</span>
-          </div>
-
-          {/* Change Radar Button */}
+        {/* Center Nav Links */}
+        <div className="hidden md:flex items-center gap-[30px] text-[14.5px] font-medium text-[#9aa6c4]">
+          <a
+            href="#analyzer"
+            onClick={(e) => {
+              if (onNavigateAnalyzer) {
+                e.preventDefault();
+                onNavigateAnalyzer();
+              }
+            }}
+            className="hover:text-[#f3f6ff] transition-colors"
+          >
+            Analyzer
+          </a>
+          <a
+            href="#features"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToId("features");
+            }}
+            className="hover:text-[#f3f6ff] transition-colors"
+          >
+            Features
+          </a>
+          <a
+            href="#analytics-showcase"
+            onClick={(e) => {
+              if (onNavigateAnalytics) {
+                e.preventDefault();
+                onNavigateAnalytics();
+              } else {
+                e.preventDefault();
+                scrollToId("analytics-showcase");
+              }
+            }}
+            className="hover:text-[#f3f6ff] transition-colors"
+          >
+            Analytics
+          </a>
           {onOpenRadar && (
             <button
-              onClick={onOpenRadar}
               type="button"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-all text-xs sm:text-sm font-medium shadow-sm"
+              onClick={onOpenRadar}
+              className="inline-flex items-center gap-1.5 hover:text-[#5df0a8] transition-colors cursor-pointer"
             >
-              <Radio className="w-4 h-4 text-emerald-500" />
-              <span className="hidden sm:inline">Change Radar</span>
+              <Radio className="w-3.5 h-3.5 text-[#5df0a8]" />
+              <span>Change Radar</span>
               {watchedCount > 0 && (
-                <span className="px-1.5 py-0.2 bg-emerald-600 text-white text-[11px] font-bold rounded-full">
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#5df0a8]/15 text-[#5df0a8] border border-[#5df0a8]/30 leading-none">
+                  {watchedCount}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Right: Ghost Actions */}
+        <div className="flex items-center gap-2.5">
+          {onOpenRadar && (
+            <button
+              type="button"
+              onClick={onOpenRadar}
+              aria-label="Open Change Radar"
+              className="md:hidden btn-ghost inline-flex items-center gap-1.5 text-xs font-semibold"
+            >
+              <Radio className="w-3.5 h-3.5 text-[#5df0a8]" />
+              <span>Radar</span>
+              {watchedCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#5df0a8] text-[#032018] leading-none">
                   {watchedCount}
                 </span>
               )}
             </button>
           )}
 
-          {/* History Button */}
           <button
             onClick={onOpenHistory}
             type="button"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400/50 transition-all text-xs sm:text-sm font-medium shadow-sm"
+            className="btn-ghost inline-flex items-center gap-2 text-xs sm:text-sm font-semibold"
           >
-            <History className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-            <span className="hidden sm:inline">Recent Reports</span>
+            <History className="w-4 h-4 text-[#5df0a8]" />
+            <span>Recent Reports</span>
             {savedCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-indigo-600 text-white text-[11px] font-bold rounded-full">
+              <span className="px-1.5 py-0.5 bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] text-[11px] font-extrabold rounded-full leading-none">
                 {savedCount}
               </span>
             )}
           </button>
-
-          {/* Theme Toggle */}
-          <ThemeToggle />
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

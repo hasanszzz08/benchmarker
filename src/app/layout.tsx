@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+import { PlanetBackground } from "@/components/PlanetBackground";
+import { SmoothScroll } from "@/components/SmoothScroll";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "BenchMarkr — Tech Competitor Analysis MVP",
+  title: "BenchMarkr — Outmaneuver Your Tech Competitors",
   description:
-    "AI-powered B2B Tech Competitor Intelligence: Feature Matrix, CPM Scorecard & Sales Battlecards using Jina Reader, Claude, OpenAI-compatible gateways, and Gemini.",
-  icons: {
-    icon: "/favicon.ico",
-  },
+    "Multi-AI competitor intelligence, weighted CPM scorecards, Blue Ocean strategy maps, sales battlecards, and automated Change Radar — powered by Gemini, Claude & OpenAI.",
 };
 
 export default function RootLayout({
@@ -16,27 +23,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="dark">
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  const storedTheme = localStorage.getItem('benchmarkr_theme');
-                  if (storedTheme === 'light') {
-                    document.documentElement.classList.remove('dark');
-                  } else {
-                    document.documentElement.classList.add('dark');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
-      </head>
-      <body className="antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
-        {children}
+    <html lang="en" className={`dark ${inter.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-[#04060f] text-[#f3f6ff] font-sans antialiased selection:bg-[#5df0a8]/25 selection:text-[#5df0a8]">
+        <PlanetBackground />
+        <SmoothScroll />
+        <div className="page relative z-[1]" id="top">
+          {children}
+        </div>
       </body>
     </html>
   );

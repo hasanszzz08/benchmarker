@@ -45,8 +45,8 @@ interface VisualAnalyticsTabProps {
   data: AnalysisResponse;
 }
 
-const USER_COLOR = "#6366f1"; // Indigo-500 accent for user's product
-const RIVAL_COLORS = ["#f43f5e", "#f59e0b", "#10b981"]; // Rose, Amber, Emerald
+const USER_COLOR = "#5df0a8"; // Deep-space mint accent for user's product
+const RIVAL_COLORS = ["#3a6cff", "#ffd27a", "#9aa6c4"]; // Electric Blue, Radar Gold, Slate
 
 function truncateLabel(label: string, maxLen: number = 18): string {
   if (label.length <= maxLen) return label;
@@ -76,16 +76,16 @@ function DashboardTooltip({
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 shadow-xl text-xs text-slate-800 dark:text-slate-100 min-w-[160px]">
+    <div className="bg-[#060a18]/92 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl p-3 shadow-2xl text-xs text-[#f3f6ff] min-w-[165px]">
       {label !== undefined && label !== "" && (
-        <p className="font-bold text-slate-900 dark:text-white mb-1.5 pb-1 border-b border-slate-100 dark:border-slate-800">
+        <p className="font-bold text-[#f3f6ff] mb-1.5 pb-1 border-b border-[var(--line)]">
           {String(payload[0]?.payload?.fullFactor || label)}
         </p>
       )}
       <div className="space-y-1">
         {payload.map((entry, idx) => (
           <div key={idx} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+            <span className="flex items-center gap-1.5 text-[#9aa6c4]">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: entry.color || USER_COLOR }}
@@ -94,7 +94,7 @@ function DashboardTooltip({
                 {entry.name}
               </span>
             </span>
-            <span className="font-mono font-bold text-slate-900 dark:text-white">
+            <span className="font-mono font-bold text-[#f3f6ff]">
               {typeof entry.value === "number"
                 ? entry.value.toFixed(entry.value % 1 === 0 ? 1 : 2)
                 : entry.value}
@@ -118,33 +118,33 @@ function PositioningTooltip({ active, payload }: ScatterTooltipProps) {
   if (!pt) return null;
 
   return (
-    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 shadow-xl text-xs text-slate-800 dark:text-slate-100">
-      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white mb-1.5 pb-1 border-b border-slate-100 dark:border-slate-800">
+    <div className="bg-[#060a18]/92 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl p-3 shadow-2xl text-xs text-[#f3f6ff]">
+      <div className="flex items-center gap-2 font-bold text-[#f3f6ff] mb-1.5 pb-1 border-b border-[var(--line)]">
         <span
           className="w-2.5 h-2.5 rounded-full"
           style={{ backgroundColor: pt.color || USER_COLOR }}
         />
         <span>{pt.name}</span>
         {pt.is_user && (
-          <span className="px-1.5 py-0.2 text-[10px] bg-indigo-600 text-white rounded">
+          <span className="px-2 py-0.5 text-[10px] font-extrabold bg-[#5df0a8] text-[#032018] rounded-full">
             You
           </span>
         )}
       </div>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[#9aa6c4]">
             Price Accessibility:
           </span>
-          <span className="font-mono font-bold">
+          <span className="font-mono font-bold text-[#f3f6ff]">
             {Number(pt.price_score).toFixed(1)} / 10
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500 dark:text-slate-400">
+          <span className="text-[#9aa6c4]">
             Innovation &amp; Depth:
           </span>
-          <span className="font-mono font-bold">
+          <span className="font-mono font-bold text-[#f3f6ff]">
             {Number(pt.innovation_score).toFixed(1)} / 10
           </span>
         </div>
@@ -243,24 +243,24 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
     <div className="space-y-8">
       {/* View Mode Switcher: Merged Consensus vs Model Perspectives */}
       {perspectives.length > 0 && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:px-5 shadow-xs">
-          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <GitMerge className="w-4 h-4 text-indigo-500" />
-            <span className="font-semibold">
+        <div className="no-print glass-panel p-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-[#9aa6c4]">
+            <GitMerge className="w-4 h-4 text-[#5df0a8]" />
+            <span className="font-semibold text-[#f3f6ff]">
               Strategy View Mode
               {data.mode === "consensus" && typeof data.consensus_confidence === "number"
                 ? ` (${data.consensus_confidence}% Cross-Model Agreement)`
                 : ""}
             </span>
           </div>
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800">
+          <div className="inline-flex rounded-full bg-[#040a1e]/75 p-1 border border-[var(--line)]">
             <button
               type="button"
               onClick={() => setViewMode("consensus")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 viewMode === "consensus"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018]"
+                  : "text-[#9aa6c4] hover:text-[#f3f6ff]"
               }`}
             >
               <GitMerge className="w-3.5 h-3.5" />
@@ -269,10 +269,10 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             <button
               type="button"
               onClick={() => setViewMode("perspectives")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 viewMode === "perspectives"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018]"
+                  : "text-[#9aa6c4] hover:text-[#f3f6ff]"
               }`}
             >
               <Columns3 className="w-3.5 h-3.5" />
@@ -284,12 +284,12 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
 
       {viewMode === "perspectives" && perspectives.length > 0 ? (
         <div className="space-y-4">
-          <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between gap-3">
+          <div className="glass-panel p-4 text-xs text-[#9aa6c4] flex items-center justify-between gap-3">
             <span>
               Comparing unique market gaps, primary threats, and strategic moves surfaced independently by each AI engine.
             </span>
             {perspectives.length === 1 && (
-              <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 font-semibold shrink-0">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#ffd27a]/15 text-[#ffd27a] border border-[#ffd27a]/30 font-semibold shrink-0">
                 1 Model Active
               </span>
             )}
@@ -307,65 +307,65 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             {perspectives.map((p) => (
               <div
                 key={p.provider}
-                className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4"
+                className="print-card glass-panel p-5 space-y-4"
               >
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
                   <div>
-                    <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    <h4 className="text-base font-extrabold text-[#f3f6ff]">
                       {p.label} Perspective
                     </h4>
-                    <p className="text-[11px] font-mono text-slate-400">
+                    <p className="text-[11px] font-mono text-[#6b7796]">
                       {p.modelUsed}
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-xs">
+                  <span className="px-2.5 py-1 rounded-full bg-[#5df0a8]/12 text-[#5df0a8] border border-[#5df0a8]/30 font-mono font-bold text-xs">
                     CPM: {p.cpm_user_total.toFixed(1)}/4.0
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#5df0a8] block mb-1">
                     White Space Flagged
                   </span>
-                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#f3f6ff]/90 leading-relaxed">
                     {p.white_space_opportunity}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 block mb-1">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-300 block mb-1">
                     Primary Rival Threat
                   </span>
-                  <p className="text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                  <p className="text-xs text-rose-200 leading-relaxed">
                     {p.biggest_threat}
                   </p>
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#9aa6c4] block mb-2">
                     Top Strategic Moves
                   </span>
                   <div className="space-y-2">
                     {p.top_3_moves.map((mv, i) => (
                       <div
                         key={i}
-                        className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/70 text-xs"
+                        className="p-2.5 rounded-xl bg-[#040a1e]/60 border border-[var(--line)] text-xs"
                       >
                         <div className="flex items-center justify-between gap-2 mb-0.5">
-                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                          <span className="font-bold text-[#f3f6ff]">
                             {mv.title}
                           </span>
                           <span
-                            className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
                               mv.impact === "High"
-                                ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
-                                : "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                                ? "bg-[#5df0a8]/15 text-[#5df0a8]"
+                                : "bg-[#ffd27a]/15 text-[#ffd27a]"
                             }`}
                           >
                             {mv.impact}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                        <p className="text-[11px] text-[#9aa6c4]">
                           {mv.action}
                         </p>
                       </div>
@@ -382,42 +382,42 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
       <div className="space-y-5">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* White Space Opportunity (2 cols) */}
-          <div className="lg:col-span-2 bg-gradient-to-br from-indigo-50 via-white to-emerald-50/50 dark:from-indigo-950/50 dark:via-slate-900 dark:to-emerald-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl p-5 sm:p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-2.5">
-              <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <div className="lg:col-span-2 glass-panel-strong cta-glow p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-2.5">
+              <span className="card-icon !w-9 !h-9">
                 <Compass className="w-4 h-4" />
               </span>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#5df0a8] block">
                   Positioning Map Finding
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base sm:text-lg font-bold text-[#f3f6ff]">
                   White Space Market Opportunity
                 </h3>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#9aa6c4] leading-relaxed">
               {strategic_insights.white_space_opportunity}
             </p>
           </div>
 
           {/* Biggest Competitive Threat (1 col) */}
-          <div className="bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div className="glass-panel !border-rose-500/30 !bg-rose-950/20 p-5 sm:p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 mb-2.5">
-                <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <div className="flex items-center gap-2.5 mb-2.5">
+                <span className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center justify-center">
                   <ShieldAlert className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 block">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-rose-300 block">
                     Competitive Risk Watch
                   </span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-[#f3f6ff]">
                     Biggest Rival Threat
                   </h3>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-rose-200 leading-relaxed font-medium">
                 {strategic_insights.biggest_threat}
               </p>
             </div>
@@ -425,13 +425,13 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
         </div>
 
         {/* Top 3 Actionable Strategic Moves */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-500" />
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-sm sm:text-base font-bold text-[#f3f6ff] flex items-center gap-2">
+              <Zap className="w-4 h-4 text-[#ffd27a]" />
               Top 3 Strategic Moves to Capture Market Share
             </h3>
-            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-mono text-[#9aa6c4]">
               Prioritized Execution Playbook
             </span>
           </div>
@@ -440,27 +440,27 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             {strategic_insights.top_3_moves.map((move, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 flex flex-col justify-between hover:border-indigo-300 dark:hover:border-indigo-700/70 transition-colors"
+                className="rounded-xl border border-[var(--line)] bg-[#040a1e]/60 p-4 flex flex-col justify-between hover:border-[#5df0a8]/40 transition-colors"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-mono font-bold text-slate-400">
+                    <span className="text-[11px] font-mono font-bold text-[#6b7796]">
                       MOVE #{idx + 1}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
                         move.impact === "High"
-                          ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
-                          : "bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                          ? "bg-[#5df0a8]/12 text-[#5df0a8] border-[#5df0a8]/30"
+                          : "bg-[#ffd27a]/12 text-[#ffd27a] border-[#ffd27a]/30"
                       }`}
                     >
                       {move.impact} Impact
                     </span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5 flex items-start gap-1.5">
+                  <h4 className="text-sm font-bold text-[#f3f6ff] mb-1.5 flex items-start gap-1.5">
                     <span>{move.title}</span>
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#9aa6c4] leading-relaxed">
                     {move.action}
                   </p>
                 </div>
@@ -473,18 +473,18 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
       {/* 3. 2x2 Responsive Recharts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: CPM Overall Score (Bar Chart) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-base font-bold text-[#f3f6ff] flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#5df0a8]" />
                 CPM Overall Weighted Score
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Composite strength out of 4.00 ({user_product.name} highlighted in indigo)
+              <p className="text-xs text-[#9aa6c4]">
+                Composite strength out of 4.00 ({user_product.name} highlighted in mint)
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[11px] font-mono font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-[#5df0a8]/12 text-[#5df0a8] border border-[#5df0a8]/25 text-[11px] font-mono font-bold shrink-0">
               Scale 0–4.0
             </span>
           </div>
@@ -498,23 +498,23 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="rgba(148, 163, 184, 0.22)"
+                  stroke="rgba(150, 175, 230, 0.14)"
                 />
                 <XAxis
                   dataKey="shortName"
-                  tick={{ fill: "#64748b", fontSize: 12 }}
-                  axisLine={{ stroke: "rgba(148, 163, 184, 0.3)" }}
+                  tick={{ fill: "#9aa6c4", fontSize: 12 }}
+                  axisLine={{ stroke: "rgba(150, 175, 230, 0.25)" }}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[0, 4]}
                   ticks={[0, 1, 2, 3, 4]}
-                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(99, 102, 241, 0.08)" }}
+                  cursor={{ fill: "rgba(93, 240, 168, 0.08)" }}
                   content={<DashboardTooltip unitLabel=" / 4.00" />}
                 />
                 <Bar
@@ -537,7 +537,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                     position="top"
                     formatter={(val: unknown) => Number(val).toFixed(2)}
                     style={{
-                      fill: "#64748b",
+                      fill: "#9aa6c4",
                       fontSize: 12,
                       fontWeight: 700,
                       fontFamily: "monospace",
@@ -550,18 +550,18 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
         </div>
 
         {/* Chart 2: Capability Radar (Radar Chart) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <RadarIcon className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-base font-bold text-[#f3f6ff] flex items-center gap-2">
+                <RadarIcon className="w-4 h-4 text-[#3a6cff]" />
                 Capability Radar (6 Key Success Factors)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#9aa6c4]">
                 Overlay comparing CPM dimension ratings (1 = Weakness, 4 = Major Strength)
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-mono font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#9aa6c4] text-[11px] font-mono font-bold shrink-0">
               6 KSFs
             </span>
           </div>
@@ -569,16 +569,16 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
           <div className="w-full h-[300px]">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarData}>
-                <PolarGrid stroke="rgba(148, 163, 184, 0.28)" />
+                <PolarGrid stroke="rgba(150, 175, 230, 0.22)" />
                 <PolarAngleAxis
                   dataKey="factor"
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 11 }}
                 />
                 <PolarRadiusAxis
                   angle={30}
                   domain={[0, 4]}
                   tickCount={5}
-                  tick={{ fill: "#94a3b8", fontSize: 10 }}
+                  tick={{ fill: "#6b7796", fontSize: 10 }}
                 />
                 <Radar
                   name={`${user_product.name} (You)`}
@@ -597,39 +597,39 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                       dataKey={comp.name}
                       stroke={color}
                       fill={color}
-                      fillOpacity={0.12}
+                      fillOpacity={0.14}
                       strokeWidth={2}
                     />
                   );
                 })}
                 <Tooltip content={<DashboardTooltip unitLabel=" / 4" />} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12, color: "#9aa6c4" }} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Chart 3: Perceptual Positioning Map (Scatter Chart) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Target className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-base font-bold text-[#f3f6ff] flex items-center gap-2">
+                <Target className="w-4 h-4 text-[#5df0a8]" />
                 Perceptual Positioning Map
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#9aa6c4]">
                 2x2 Quadrant: Price Accessibility (X) vs. Feature Innovation (Y)
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1">
+            <span className="px-2.5 py-1 rounded-full bg-[#5df0a8]/12 text-[#5df0a8] border border-[#5df0a8]/25 text-[11px] font-bold flex items-center gap-1 shrink-0">
               <ArrowUpRight className="w-3 h-3" />
               Top-Right = Sweet Spot
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 px-8 mb-1">
+          <div className="flex items-center justify-between text-[10px] font-semibold text-[#6b7796] px-8 mb-1">
             <span>↖ Premium / Niche Depth</span>
-            <span className="text-emerald-600 dark:text-emerald-400">
+            <span className="text-[#5df0a8]">
               ↗ High Innovation + Accessible Price
             </span>
           </div>
@@ -641,7 +641,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(148, 163, 184, 0.22)"
+                  stroke="rgba(150, 175, 230, 0.14)"
                 />
                 <XAxis
                   type="number"
@@ -649,12 +649,12 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                   name="Price Accessibility"
                   domain={[0, 10]}
                   ticks={[1, 3, 5, 7, 9]}
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 11 }}
                   label={{
                     value: "Price Accessibility (10 = Most Affordable)",
                     position: "bottom",
                     offset: 4,
-                    fill: "#64748b",
+                    fill: "#9aa6c4",
                     fontSize: 11,
                   }}
                 />
@@ -664,25 +664,25 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                   name="Innovation & Feature Depth"
                   domain={[0, 10]}
                   ticks={[1, 3, 5, 7, 9]}
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 11 }}
                   label={{
                     value: "Innovation",
                     angle: -90,
                     position: "insideLeft",
                     offset: 12,
-                    fill: "#64748b",
+                    fill: "#9aa6c4",
                     fontSize: 11,
                   }}
                 />
                 <ZAxis type="number" dataKey="z" range={[160, 280]} />
                 <ReferenceLine
                   x={5}
-                  stroke="rgba(99, 102, 241, 0.45)"
+                  stroke="rgba(93, 240, 168, 0.35)"
                   strokeDasharray="4 4"
                 />
                 <ReferenceLine
                   y={5}
-                  stroke="rgba(99, 102, 241, 0.45)"
+                  stroke="rgba(93, 240, 168, 0.35)"
                   strokeDasharray="4 4"
                 />
                 <Tooltip
@@ -749,25 +749,25 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             </ResponsiveContainer>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 px-8 mt-1">
+          <div className="flex items-center justify-between text-[10px] font-semibold text-[#6b7796] px-8 mt-1">
             <span>↙ Legacy / High Friction</span>
             <span>↘ Low Cost / Basic Features</span>
           </div>
         </div>
 
         {/* Chart 4: Blue Ocean Value Curve (Line Chart) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-base font-bold text-[#f3f6ff] flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[#ffd27a]" />
                 Blue Ocean Strategy Canvas
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#9aa6c4]">
                 Value curve across 6 industry factors (1–10) to spot clear differentiation
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[11px] font-mono font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-[#3a6cff]/15 text-[#9fc4ff] border border-[#3a6cff]/30 text-[11px] font-mono font-bold shrink-0">
               Scale 1–10
             </span>
           </div>
@@ -780,11 +780,11 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(148, 163, 184, 0.22)"
+                  stroke="rgba(150, 175, 230, 0.14)"
                 />
                 <XAxis
                   dataKey="factor"
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 11 }}
                   interval={0}
                   angle={-12}
                   textAnchor="end"
@@ -793,10 +793,10 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                 <YAxis
                   domain={[0, 10]}
                   ticks={[0, 2, 4, 6, 8, 10]}
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  tick={{ fill: "#9aa6c4", fontSize: 11 }}
                 />
                 <Tooltip content={<DashboardTooltip unitLabel=" / 10" />} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12, color: "#9aa6c4" }} />
                 <Line
                   type="monotone"
                   dataKey={user_product.name}
@@ -829,12 +829,12 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
       </div>
 
       {/* Strategy Summary Note */}
-      <div className="bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
-        <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
+      <div className="glass-panel p-4 flex items-center gap-3 text-xs text-[#9aa6c4]">
+        <Sparkles className="w-4 h-4 text-[#5df0a8] shrink-0" />
         <span>
-          <strong>How to read this Strategy Canvas:</strong> Divergence between your{" "}
-          <span className="text-indigo-600 dark:text-indigo-400 font-semibold">
-            indigo curve
+          <strong className="text-[#f3f6ff]">How to read this Strategy Canvas:</strong> Divergence between your{" "}
+          <span className="text-[#5df0a8] font-semibold">
+            mint curve
           </span>{" "}
           and competitor curves reveals defensible product differentiation, while empty areas
           in the top-right Positioning Map quadrant highlight unclaimed enterprise+PLG white
