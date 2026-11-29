@@ -325,6 +325,56 @@ export const SAMPLE_DEMO_REPORT: AnalysisResponse = {
       ],
     },
   },
+  swot: {
+    strengths: [
+      "Full open-source Postgres core avoids proprietary NoSQL or cloud lock-in",
+      "Unified Auth, RLS, Storage, Realtime, and Edge Functions replace 4–5 glue vendors",
+      "Native pgvector co-locates transactional records with AI semantic search",
+      "Strong bottom-up developer brand velocity and ecosystem starter kits",
+    ],
+    weaknesses: [
+      "Higher database-only compute idle baseline compared to Neon scale-to-zero branching",
+      "Complex enterprise VPC peering and SOC2/HIPAA configurations require paid add-ons",
+      "Steeper SQL/RLS learning curve than document stores for junior mobile developers",
+    ],
+    opportunities: [
+      "Become the default stateful backend for AI coding agents via instant branching APIs",
+      "Win mid-market Firebase refugees suffering unpredictable Firestore read-heavy bills",
+      "Bundle automated schema observability & multi-region read replicas cleanly",
+    ],
+    threats: [
+      "Neon capturing high-volume ephemeral database branching traffic for AI sandboxes",
+      "Cloud hyperscalers bundling serverless Postgres directly into managed Kubernetes tiers",
+      "Independent auth specialists eroding full-stack BaaS consolidation deals",
+    ],
+  },
+  porters_five_forces: {
+    rivalry: {
+      score: 8.4,
+      explanation:
+        "Intense head-to-head competition between serverless Postgres platforms and hyperscaler BaaS offerings drives rapid feature parity.",
+    },
+    new_entrants: {
+      score: 6.2,
+      explanation:
+        "Managed Postgres orchestration is technically complex to scale reliably with 99.99% SLA, creating moderate operational moats.",
+    },
+    buyer_power: {
+      score: 7.5,
+      explanation:
+        "Engineering teams easily benchmark compute pricing and portability during POCs, keeping switching sensitivity elevated.",
+    },
+    supplier_power: {
+      score: 5.8,
+      explanation:
+        "Dependence on underlying AWS/GCP bare-metal storage and network egress creates moderate cloud infrastructure leverage.",
+    },
+    substitutes: {
+      score: 6.8,
+      explanation:
+        "Stitching RDS Postgres with standalone Clerk Auth, Cloudflare R2, and Redis remains a frequent DIY alternative.",
+    },
+  },
   executive_summary:
     "Supabase holds a decisive 3.76 overall CPM lead over Neon (3.33) and Firebase (2.91), owning the intersection of SQL portability, AI vector readiness, and full-stack developer velocity. Sales teams should attack Firebase on NoSQL lock-in and runaway read costs, while countering Neon on full-stack integration overhead.",
   strategic_recommendations: [

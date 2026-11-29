@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnalysisResponse } from "@/types";
 import { generateMarkdownReport } from "@/lib/markdown-export";
+import { generateCsvReport } from "@/lib/csv-export";
 import {
   Download,
   Copy,
@@ -15,6 +16,7 @@ import {
   Info,
   Share2,
   ArrowLeft,
+  FileSpreadsheet,
 } from "lucide-react";
 
 interface ExportToolbarProps {
@@ -103,6 +105,22 @@ export function ExportToolbar({
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadCsv = () => {
+    const csv = generateCsvReport(data);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = data.user_product.name
+      .replace(/[^a-z0-9_-]/gi, "_")
+      .toLowerCase();
+    link.href = url;
+    link.download = `${safeName}-benchmark-matrix.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const handlePrint = () => {
     if (typeof window !== "undefined") {
       window.print();
@@ -115,7 +133,7 @@ export function ExportToolbar({
         <div className="flex flex-wrap items-center gap-3">
           {readOnly ? (
             <Link
-              href="/"
+              href="/analyzer"
               className="no-print btn-ghost inline-flex items-center gap-1.5 !py-2 !px-3.5 text-xs font-semibold"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#5df0a8]" />
@@ -190,6 +208,17 @@ export function ExportToolbar({
               )}
             </button>
           )}
+
+          {/* Export CSV */}
+          <button
+            onClick={handleDownloadCsv}
+            type="button"
+            className="btn-ghost inline-flex items-center gap-1.5 !py-2 !px-3.5 text-xs font-semibold hover:!border-[#5df0a8]/50"
+            title="Download Comparison Matrix & CPM Scorecard as CSV"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#5df0a8]" />
+            <span>Export CSV</span>
+          </button>
 
           {/* Print / Export PDF */}
           <button

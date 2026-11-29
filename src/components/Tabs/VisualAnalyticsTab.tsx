@@ -41,8 +41,16 @@ import {
   Columns3,
 } from "lucide-react";
 
+export type AnalyticsChartFocus =
+  | "grid"
+  | "cpm"
+  | "radar"
+  | "positioning"
+  | "blue_ocean";
+
 interface VisualAnalyticsTabProps {
   data: AnalysisResponse;
+  chartFocus?: AnalyticsChartFocus;
 }
 
 const USER_COLOR = "#5df0a8"; // Deep-space mint accent for user's product
@@ -65,6 +73,7 @@ interface CustomTooltipProps {
   payload?: CustomTooltipPayloadItem[];
   label?: string | number;
   unitLabel?: string;
+  enlarged?: boolean;
 }
 
 function DashboardTooltip({
@@ -72,11 +81,16 @@ function DashboardTooltip({
   payload,
   label,
   unitLabel = "",
+  enlarged = false,
 }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="bg-[#060a18]/92 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl p-3 shadow-2xl text-xs text-[#f3f6ff] min-w-[165px]">
+    <div
+      className={`bg-[#060a18]/94 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl shadow-2xl text-[#f3f6ff] ${
+        enlarged ? "p-4 text-sm min-w-[220px]" : "p-3 text-xs min-w-[165px]"
+      }`}
+    >
       {label !== undefined && label !== "" && (
         <p className="font-bold text-[#f3f6ff] mb-1.5 pb-1 border-b border-[var(--line)]">
           {String(payload[0]?.payload?.fullFactor || label)}
@@ -110,15 +124,24 @@ function DashboardTooltip({
 interface ScatterTooltipProps {
   active?: boolean;
   payload?: CustomTooltipPayloadItem[];
+  enlarged?: boolean;
 }
 
-function PositioningTooltip({ active, payload }: ScatterTooltipProps) {
+function PositioningTooltip({
+  active,
+  payload,
+  enlarged = false,
+}: ScatterTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0]?.payload;
   if (!pt) return null;
 
   return (
-    <div className="bg-[#060a18]/92 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl p-3 shadow-2xl text-xs text-[#f3f6ff]">
+    <div
+      className={`bg-[#060a18]/94 backdrop-blur-xl border border-[var(--line-strong)] rounded-xl shadow-2xl text-[#f3f6ff] ${
+        enlarged ? "p-4 text-sm min-w-[220px]" : "p-3 text-xs"
+      }`}
+    >
       <div className="flex items-center gap-2 font-bold text-[#f3f6ff] mb-1.5 pb-1 border-b border-[var(--line)]">
         <span
           className="w-2.5 h-2.5 rounded-full"
@@ -153,8 +176,20 @@ function PositioningTooltip({ active, payload }: ScatterTooltipProps) {
   );
 }
 
-export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
+export function VisualAnalyticsTab({
+  data,
+  chartFocus = "grid",
+}: VisualAnalyticsTabProps) {
   const [viewMode, setViewMode] = useState<"consensus" | "perspectives">("consensus");
+  const isFocused = chartFocus !== "grid";
+  const showCpmChart = chartFocus === "grid" || chartFocus === "cpm";
+  const showRadarChart = chartFocus === "grid" || chartFocus === "radar";
+  const showPositioningChart =
+    chartFocus === "grid" || chartFocus === "positioning";
+  const showBlueOceanChart =
+    chartFocus === "grid" || chartFocus === "blue_ocean";
+  const chartHeightClass = isFocused ? "h-[440px]" : "h-[300px]";
+  const scatterHeightClass = isFocused ? "h-[430px]" : "h-[270px]";
   const visual = ensureVisualAnalytics(data);
   const { user_product, competitors, cpm_scores, provider_breakdown } = data;
   const { positioning_map, blue_ocean_curve, strategic_insights } = visual;
@@ -470,9 +505,14 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
         </div>
       </div>
 
-      {/* 3. 2x2 Responsive Recharts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* 3. Responsive Recharts Grid / Focused Full-Width Canvas */}
+      <div
+        className={`grid grid-cols-1 ${
+          isFocused ? "" : "lg:grid-cols-2"
+        } gap-6`}
+      >
         {/* Chart 1: CPM Overall Score (Bar Chart) */}
+        {showCpmChart && (
         <div className="glass-panel p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
@@ -489,7 +529,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             </span>
           </div>
 
-          <div className="w-full h-[300px]">
+          <div className={`w-full ${chartHeightClass}`}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart
                 data={cpmBarData}
@@ -515,7 +555,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                 />
                 <Tooltip
                   cursor={{ fill: "rgba(93, 240, 168, 0.08)" }}
-                  content={<DashboardTooltip unitLabel=" / 4.00" />}
+                  content={<DashboardTooltip unitLabel=" / 4.00" enlarged={isFocused} />}
                 />
                 <Bar
                   dataKey="score"
@@ -547,9 +587,16 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {isFocused && (
+            <div className="mt-4 p-3.5 rounded-xl bg-[#040a1e]/60 border border-[var(--line)] text-xs text-[#9aa6c4]">
+              <strong className="text-[#5df0a8]">Key Takeaway:</strong> {cpm_scores.insights}
+            </div>
+          )}
         </div>
+        )}
 
         {/* Chart 2: Capability Radar (Radar Chart) */}
+        {showRadarChart && (
         <div className="glass-panel p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
@@ -566,7 +613,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             </span>
           </div>
 
-          <div className="w-full h-[300px]">
+          <div className={`w-full ${chartHeightClass}`}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarData}>
                 <PolarGrid stroke="rgba(150, 175, 230, 0.22)" />
@@ -602,14 +649,22 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                     />
                   );
                 })}
-                <Tooltip content={<DashboardTooltip unitLabel=" / 4" />} />
+                <Tooltip content={<DashboardTooltip unitLabel=" / 4" enlarged={isFocused} />} />
                 <Legend wrapperStyle={{ fontSize: 12, color: "#9aa6c4" }} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
+          {isFocused && (
+            <div className="mt-4 p-3.5 rounded-xl bg-[#040a1e]/60 border border-[var(--line)] text-xs text-[#9aa6c4]">
+              <strong className="text-[#5df0a8]">Capability Spread:</strong>{" "}
+              Vertices where <span className="text-[#5df0a8] font-semibold">{user_product.name}</span> extends past competitor polygons reflect immediate sales proof advantages across core Key Success Factors.
+            </div>
+          )}
         </div>
+        )}
 
         {/* Chart 3: Perceptual Positioning Map (Scatter Chart) */}
+        {showPositioningChart && (
         <div className="glass-panel p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-2">
             <div>
@@ -634,7 +689,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             </span>
           </div>
 
-          <div className="w-full h-[270px]">
+          <div className={`w-full ${scatterHeightClass}`}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <ScatterChart
                 margin={{ top: 24, right: 28, bottom: 20, left: -4 }}
@@ -687,7 +742,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                 />
                 <Tooltip
                   cursor={{ strokeDasharray: "3 3" }}
-                  content={<PositioningTooltip />}
+                  content={<PositioningTooltip enlarged={isFocused} />}
                 />
                 <Scatter
                   name={`${user_product.name} (You)`}
@@ -753,9 +808,16 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             <span>↙ Legacy / High Friction</span>
             <span>↘ Low Cost / Basic Features</span>
           </div>
+          {isFocused && (
+            <div className="mt-4 p-3.5 rounded-xl bg-[#040a1e]/60 border border-[var(--line)] text-xs text-[#9aa6c4]">
+              <strong className="text-[#5df0a8]">White Space Signal:</strong> {strategic_insights.white_space_opportunity}
+            </div>
+          )}
         </div>
+        )}
 
         {/* Chart 4: Blue Ocean Value Curve (Line Chart) */}
+        {showBlueOceanChart && (
         <div className="glass-panel p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
@@ -772,7 +834,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
             </span>
           </div>
 
-          <div className="w-full h-[300px]">
+          <div className={`w-full ${chartHeightClass}`}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <LineChart
                 data={blueOceanData}
@@ -795,7 +857,7 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
                   ticks={[0, 2, 4, 6, 8, 10]}
                   tick={{ fill: "#9aa6c4", fontSize: 11 }}
                 />
-                <Tooltip content={<DashboardTooltip unitLabel=" / 10" />} />
+                <Tooltip content={<DashboardTooltip unitLabel=" / 10" enlarged={isFocused} />} />
                 <Legend wrapperStyle={{ fontSize: 12, color: "#9aa6c4" }} />
                 <Line
                   type="monotone"
@@ -825,7 +887,13 @@ export function VisualAnalyticsTab({ data }: VisualAnalyticsTabProps) {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          {isFocused && (
+            <div className="mt-4 p-3.5 rounded-xl bg-[#040a1e]/60 border border-[var(--line)] text-xs text-[#9aa6c4]">
+              <strong className="text-[#ffd27a]">Watch-out Risk:</strong> {strategic_insights.biggest_threat}
+            </div>
+          )}
         </div>
+        )}
       </div>
 
       {/* Strategy Summary Note */}

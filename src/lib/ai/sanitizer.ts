@@ -10,10 +10,13 @@ import {
   ScrapedPageResult,
   StrategicInsights,
   StrategicMove,
+  SWOTAnalysis,
+  PortersFiveForces,
   UserProductProfile,
   VisualAnalytics,
 } from "@/types";
 import { clampScore } from "@/lib/visual-analytics";
+import { ensureFrameworks } from "@/lib/ai/frameworks";
 
 /**
  * Shared JSON shape returned by all AI providers before ID/timestamp enrichment.
@@ -37,6 +40,8 @@ export interface BenchMarkrRawPayload {
   };
   battlecards: Battlecard[];
   visual_analytics: VisualAnalytics;
+  swot?: Partial<SWOTAnalysis>;
+  porters_five_forces?: Partial<PortersFiveForces>;
 }
 
 export const BENCHMARKR_SYSTEM_PROMPT = `You are an elite B2B Tech Product Strategist, Competitive Intelligence Lead, and Enterprise Sales Enablement Director.
@@ -62,7 +67,10 @@ CRITICAL INSTRUCTIONS:
    - strategic_insights:
      * white_space_opportunity: Concise 2-sentence summary of the unoccupied market gap shown in the positioning map.
      * top_3_moves: Array of EXACTLY 3 specific actionable strategic moves, each with title, impact ("High" or "Medium"), and action.
-     * biggest_threat: 1-sentence warning about the strongest competitor advantage.`;
+     * biggest_threat: 1-sentence warning about the strongest competitor advantage.
+7. Strategic Frameworks ("swot" & "porters_five_forces"):
+   - swot: strengths (3-4 strings), weaknesses (3-4 strings), opportunities (3-4 strings), threats (3-4 strings) tailored specifically to the user's product.
+   - porters_five_forces: 5 objects ("rivalry", "new_entrants", "buyer_power", "supplier_power", "substitutes"), each with numeric "score" (1-10, 10 = highest competitive pressure/risk) and 1-sentence "explanation".`;
 
 /**
  * Builds the user analysis prompt combining scraped product and competitor markdown snippets.
@@ -201,6 +209,19 @@ Return a single JSON object with this exact structure:
       ],
       "biggest_threat": "string (1 sentence warning)"
     }
+  },
+  "swot": {
+    "strengths": ["string", "string", "string"],
+    "weaknesses": ["string", "string", "string"],
+    "opportunities": ["string", "string", "string"],
+    "threats": ["string", "string", "string"]
+  },
+  "porters_five_forces": {
+    "rivalry": { "score": 8, "explanation": "string (1 sentence)" },
+    "new_entrants": { "score": 6, "explanation": "string (1 sentence)" },
+    "buyer_power": { "score": 7, "explanation": "string (1 sentence)" },
+    "supplier_power": { "score": 5, "explanation": "string (1 sentence)" },
+    "substitutes": { "score": 6, "explanation": "string (1 sentence)" }
   }
 }`;
 }
@@ -719,7 +740,7 @@ export function validateAndSanitizeAnalysisResponse(
     ),
   };
 
-  return {
+  const assembled: AnalysisResponse = {
     id: `cmp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     analyzed_at: new Date().toISOString(),
     user_product: {
@@ -769,5 +790,14 @@ export function validateAndSanitizeAnalysisResponse(
       blue_ocean_curve,
       strategic_insights,
     },
+    swot: raw?.swot as SWOTAnalysis | undefined,
+    porters_five_forces: raw?.porters_five_forces as PortersFiveForces | undefined,
+  };
+
+  const frameworks = ensureFrameworks(assembled);
+  return {
+    ...assembled,
+    swot: frameworks.swot,
+    porters_five_forces: frameworks.porters_five_forces,
   };
 }

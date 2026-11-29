@@ -26,6 +26,7 @@ import {
   validateAndSanitizeAnalysisResponse,
 } from "@/lib/ai/sanitizer";
 import { ensureVisualAnalytics } from "@/lib/visual-analytics";
+import { ensureFrameworks } from "@/lib/ai/frameworks";
 
 export interface ProviderSuccessEntry {
   provider: AIProviderId;
@@ -621,6 +622,19 @@ export function mergeConsensusResults(
           consensusLabels[consensusLabels.length - 1]
         }`;
 
+  const frameworksList = normalizedList.map((n) => ensureFrameworks(n));
+  const mergeForce = (
+    key: "rivalry" | "new_entrants" | "buyer_power" | "supplier_power" | "substitutes"
+  ) => ({
+    score: round1(
+      frameworksList.reduce(
+        (sum, fw) => sum + fw.porters_five_forces[key].score,
+        0
+      ) / frameworksList.length
+    ),
+    explanation: frameworksList[0].porters_five_forces[key].explanation,
+  });
+
   const mergedData: AnalysisResponse = {
     id: `cmp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     analyzed_at: new Date().toISOString(),
@@ -661,6 +675,31 @@ export function mergeConsensusResults(
         top_3_moves: top3Moves,
         biggest_threat: visuals[0].strategic_insights.biggest_threat,
       },
+    },
+    swot: {
+      strengths: deduplicateStrings(
+        frameworksList.flatMap((f) => f.swot.strengths),
+        4
+      ),
+      weaknesses: deduplicateStrings(
+        frameworksList.flatMap((f) => f.swot.weaknesses),
+        4
+      ),
+      opportunities: deduplicateStrings(
+        frameworksList.flatMap((f) => f.swot.opportunities),
+        4
+      ),
+      threats: deduplicateStrings(
+        frameworksList.flatMap((f) => f.swot.threats),
+        4
+      ),
+    },
+    porters_five_forces: {
+      rivalry: mergeForce("rivalry"),
+      new_entrants: mergeForce("new_entrants"),
+      buyer_power: mergeForce("buyer_power"),
+      supplier_power: mergeForce("supplier_power"),
+      substitutes: mergeForce("substitutes"),
     },
   };
 

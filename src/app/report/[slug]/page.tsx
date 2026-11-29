@@ -32,7 +32,7 @@ export default async function SharedReportPage({ params }: SharedReportPageProps
           </Link>
 
           <Link
-            href="/"
+            href="/analyzer"
             className="btn btn-primary !py-2 !px-4 text-xs font-bold"
           >
             <Share2 className="w-3.5 h-3.5" />

@@ -7,13 +7,15 @@ import { OverviewMatrixTab } from "@/components/Tabs/OverviewMatrixTab";
 import { CpmScorecardTab } from "@/components/Tabs/CpmScorecardTab";
 import { BattlecardsTab } from "@/components/Tabs/BattlecardsTab";
 import { VisualAnalyticsTab } from "@/components/Tabs/VisualAnalyticsTab";
-import { BarChart3, Layers, Shield, Swords } from "lucide-react";
+import { FrameworksTab } from "@/components/Tabs/FrameworksTab";
+import { BarChart3, Compass, Layers, Shield, Swords } from "lucide-react";
 
 export type DashboardTabId =
   | "overview_matrix"
   | "cpm_scorecard"
   | "battlecards"
-  | "visual_analytics";
+  | "visual_analytics"
+  | "frameworks";
 
 interface ReportDashboardProps {
   data: AnalysisResponse;
@@ -143,6 +145,19 @@ export function ReportDashboard({
             4 Charts
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("frameworks")}
+          className={`flex items-center gap-2 py-2.5 px-4 font-bold text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap ${
+            activeTab === "frameworks"
+              ? "bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] shadow-md shadow-[#5df0a8]/25"
+              : "text-[#9aa6c4] hover:text-[#f3f6ff] hover:bg-white/5"
+          }`}
+        >
+          <Compass className="w-4 h-4" />
+          <span>5. SWOT &amp; 5 Forces</span>
+        </button>
       </div>
 
       {/* Active Tab View */}
@@ -170,6 +185,7 @@ export function ReportDashboard({
           />
         )}
         {activeTab === "visual_analytics" && <VisualAnalyticsTab data={data} />}
+        {activeTab === "frameworks" && <FrameworksTab data={data} />}
       </div>
     </div>
   );

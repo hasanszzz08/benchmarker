@@ -137,6 +137,26 @@ export interface StrategicInsights {
   biggest_threat: string;
 }
 
+export interface SWOTAnalysis {
+  strengths: string[];
+  weaknesses: string[];
+  opportunities: string[];
+  threats: string[];
+}
+
+export interface PortersForceItem {
+  score: number; // 1-10
+  explanation: string;
+}
+
+export interface PortersFiveForces {
+  rivalry: PortersForceItem;
+  new_entrants: PortersForceItem;
+  buyer_power: PortersForceItem;
+  supplier_power: PortersForceItem;
+  substitutes: PortersForceItem;
+}
+
 export interface VisualAnalytics {
   positioning_map: PositioningPoint[];
   blue_ocean_curve: BlueOceanFactor[];
@@ -170,6 +190,8 @@ export interface AnalysisResponse {
   cpm_scores: CPMScorecard;
   battlecards: Battlecard[];
   visual_analytics?: VisualAnalytics;
+  swot?: SWOTAnalysis;
+  porters_five_forces?: PortersFiveForces;
   executive_summary: string;
   strategic_recommendations: string[];
 }
