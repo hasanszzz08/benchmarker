@@ -6,6 +6,7 @@ import {
   removeWatchedCompetitor,
   upsertWatchedCompetitor,
 } from "@/lib/supabase";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -15,15 +16,21 @@ const NO_CACHE = {
 };
 
 export async function GET() {
-  const { configured, competitors } = await listWatchedCompetitors();
+  const { user, supabase } = await getAuthenticatedUser();
+  const { configured, requiresAuth, competitors } =
+    await listWatchedCompetitors({
+      userId: user?.id,
+      userClient: supabase,
+    });
   return NextResponse.json(
-    { configured, competitors },
+    { configured, requiresAuth: Boolean(requiresAuth), competitors },
     { status: 200, headers: NO_CACHE }
   );
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const { user, supabase } = await getAuthenticatedUser();
     const body = (await req.json()) as {
       url?: string;
       alertEmail?: string;
@@ -47,7 +54,9 @@ export async function POST(req: NextRequest) {
       lastChangeSummary: scraped.success
         ? "Initial snapshot captured and monitoring active."
         : "Watch enabled (initial page scrape blocked; will retry on check).",
-      alertEmail: body.alertEmail?.trim() || null,
+      alertEmail: body.alertEmail?.trim() || user?.email || null,
+      userId: user?.id,
+      userClient: supabase,
     });
 
     return NextResponse.json(
@@ -71,6 +80,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const { user, supabase } = await getAuthenticatedUser();
     const urlParam = req.nextUrl.searchParams.get("url");
     let rawUrl = urlParam || "";
     if (!rawUrl) {
@@ -85,7 +95,10 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    await removeWatchedCompetitor(cleanUrl);
+    await removeWatchedCompetitor(cleanUrl, {
+      userId: user?.id,
+      userClient: supabase,
+    });
     return NextResponse.json(
       { success: true, url: cleanUrl },
       { status: 200, headers: NO_CACHE }

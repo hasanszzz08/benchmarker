@@ -3,6 +3,7 @@ import { scrapeUrl } from "@/lib/scraper";
 import { generateCompetitorDiffSummary } from "@/lib/ai/providers";
 import {
   listWatchedCompetitorsWithSnapshots,
+  SupabaseAuthContext,
   updateWatchedCompetitorDiff,
 } from "@/lib/supabase";
 import { WatchedCompetitor } from "@/types";
@@ -31,14 +32,17 @@ export async function checkWatchedCompetitors(
     url: string;
     last_content_hash?: string | null;
     last_snapshot?: string | null;
-  }>
+  }>,
+  auth?: SupabaseAuthContext
 ): Promise<{
   configured: boolean;
   checkedCount: number;
   changedCount: number;
   results: ChangeCheckItemResult[];
 }> {
-  const { configured, competitors } = await listWatchedCompetitorsWithSnapshots();
+  const { configured, competitors } = await listWatchedCompetitorsWithSnapshots(
+    auth
+  );
 
   const targets: WatchedCompetitor[] = configured
     ? competitors
@@ -71,7 +75,12 @@ export async function checkWatchedCompetitors(
 
         if (!scraped.success) {
           if (configured) {
-            await updateWatchedCompetitorDiff({ url: item.url });
+            await updateWatchedCompetitorDiff({
+              id: item.id,
+              url: item.url,
+              userId: auth?.userId ?? item.user_id,
+              userClient: auth?.userClient,
+            });
           }
           return {
             url: item.url,
@@ -90,7 +99,10 @@ export async function checkWatchedCompetitors(
           const initialSummary = "Baseline snapshot captured and monitoring active.";
           if (configured) {
             await updateWatchedCompetitorDiff({
+              id: item.id,
               url: item.url,
+              userId: auth?.userId ?? item.user_id,
+              userClient: auth?.userClient,
               lastContentHash: newHash,
               lastSnapshot: scraped.content,
               lastChangeSummary: initialSummary,
@@ -115,7 +127,10 @@ export async function checkWatchedCompetitors(
           );
           if (configured) {
             await updateWatchedCompetitorDiff({
+              id: item.id,
               url: item.url,
+              userId: auth?.userId ?? item.user_id,
+              userClient: auth?.userClient,
               lastContentHash: newHash,
               lastSnapshot: scraped.content,
               lastChangeSummary: diffSummary,
@@ -133,7 +148,12 @@ export async function checkWatchedCompetitors(
         }
 
         if (configured) {
-          await updateWatchedCompetitorDiff({ url: item.url });
+          await updateWatchedCompetitorDiff({
+            id: item.id,
+            url: item.url,
+            userId: auth?.userId ?? item.user_id,
+            userClient: auth?.userClient,
+          });
         }
 
         return {

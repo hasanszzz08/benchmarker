@@ -7,6 +7,7 @@ import {
 import { runAnalysisWithFallback } from "@/lib/ai/providers";
 import { runConsensusAnalysis } from "@/lib/ai/consensus";
 import { saveReportToSupabase } from "@/lib/supabase";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
 import { AnalysisRequest, LLMProvider, ProviderPerspective } from "@/types";
 
 // Vercel serverless function configuration (up to 60s max execution time)
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
   const requestDeadlineMs = requestStartMs + 58000;
 
   try {
+    const { user, supabase: userClient } = await getAuthenticatedUser();
     const body = (await req.json()) as AnalysisRequest;
     const { userUrl, userDescription, competitorUrls, provider, llmConfig } = body;
 
@@ -108,6 +110,8 @@ export async function POST(req: NextRequest) {
         providerMode: preferredProvider,
         consensusConfidence: consensusRes.consensusConfidence,
         reportData: consensusRes.data,
+        userId: user?.id ?? null,
+        userClient,
       });
 
       const finalConsensusData = saved
@@ -119,6 +123,7 @@ export async function POST(req: NextRequest) {
           success: true,
           data: finalConsensusData,
           shareUrl: saved?.shareUrl,
+          savedToCloud: Boolean(saved),
           mode: consensusRes.mode,
           providersUsed: consensusRes.providersUsed,
           consensusConfidence: consensusRes.consensusConfidence,
@@ -183,6 +188,8 @@ export async function POST(req: NextRequest) {
       competitorUrls: filteredCompetitorUrls,
       providerMode: preferredProvider,
       reportData: baseAnalysis,
+      userId: user?.id ?? null,
+      userClient,
     });
 
     const analysis = saved
@@ -194,6 +201,7 @@ export async function POST(req: NextRequest) {
         success: true,
         data: analysis,
         shareUrl: saved?.shareUrl,
+        savedToCloud: Boolean(saved),
         mode: "single",
         providersUsed: [providerUsed],
         providerBreakdown: singleBreakdown,

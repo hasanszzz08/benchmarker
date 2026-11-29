@@ -176,6 +176,7 @@ export interface AnalysisResponse {
 
 export interface WatchedCompetitor {
   id?: string;
+  user_id?: string | null;
   url: string;
   last_content_hash: string | null;
   last_snapshot?: string | null;

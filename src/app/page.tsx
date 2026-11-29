@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import { Header } from "@/components/Header";
 import { InputForm } from "@/components/InputForm";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
@@ -8,6 +9,11 @@ import { ReportDashboard, DashboardTabId } from "@/components/ReportDashboard";
 import { HistoryDrawer } from "@/components/HistoryDrawer";
 import { ChangeRadarDrawer } from "@/components/ChangeRadarDrawer";
 import { SAMPLE_DEMO_REPORT } from "@/lib/sampleReport";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseAuthConfigured,
+} from "@/lib/supabase/client";
+import type { SavedCloudReportRecord } from "@/lib/supabase";
 import {
   AnalysisResponse,
   LLMConfigOverride,
@@ -93,6 +99,15 @@ export default function Home() {
   const [providerAvailability, setProviderAvailability] =
     useState<ProvidersAvailabilityResponse | null>(null);
 
+  // Auth & Cloud Reports state (Phase 7)
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(() =>
+    isSupabaseAuthConfigured()
+  );
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [cloudReports, setCloudReports] = useState<SavedCloudReportRecord[]>([]);
+  const [loadingCloudReports, setLoadingCloudReports] = useState(false);
+
   // Watched Competitors & Change Radar state
   const [watchedList, setWatchedList] = useState<WatchedCompetitor[]>([]);
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
@@ -104,12 +119,24 @@ export default function Home() {
     seq: number;
   } | null>(null);
 
-  useEffect(() => {
-    setSavedCount(getRecentReports().length);
-    loadWatchedCompetitors();
+  const loadCloudReports = useCallback(async () => {
+    setLoadingCloudReports(true);
+    try {
+      const res = await fetch("/api/my-reports", { cache: "no-store" });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          reports: SavedCloudReportRecord[];
+        };
+        setCloudReports(json.reports || []);
+      }
+    } catch {
+      // Keep current list on transient failure
+    } finally {
+      setLoadingCloudReports(false);
+    }
   }, []);
 
-  const loadWatchedCompetitors = async () => {
+  const loadWatchedCompetitors = useCallback(async () => {
     try {
       const res = await fetch("/api/watch", { cache: "no-store" });
       if (res.ok) {
@@ -127,6 +154,104 @@ export default function Home() {
       // Fallback to localStorage below
     }
     setWatchedList(getWatchedLocal());
+  }, []);
+
+  useEffect(() => {
+    setSavedCount(getRecentReports().length);
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("auth_error")) {
+        setAuthNotice("Google sign-in could not be completed. Please try again.");
+      }
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setAuthLoading(false);
+      void loadWatchedCompetitors();
+      return;
+    }
+
+    let active = true;
+    supabase.auth
+      .getUser()
+      .then(({ data: authData }) => {
+        if (!active) return;
+        const currentUser = authData.user ?? null;
+        setUser(currentUser);
+        setAuthLoading(false);
+        if (currentUser) {
+          void loadCloudReports();
+        }
+        void loadWatchedCompetitors();
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthLoading(false);
+        void loadWatchedCompetitors();
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      setAuthLoading(false);
+      if (nextUser) {
+        void loadCloudReports();
+      } else {
+        setCloudReports([]);
+        setSavedCount(getRecentReports().length);
+      }
+      void loadWatchedCompetitors();
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [loadCloudReports, loadWatchedCompetitors]);
+
+  const handleSignInGoogle = async () => {
+    setAuthNotice(null);
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setAuthNotice(
+        "Supabase Auth env vars (NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY) are not configured yet."
+      );
+      return;
+    }
+    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    if (oauthErr) {
+      setAuthNotice(oauthErr.message);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setUser(null);
+    setCloudReports([]);
+    setSupabaseConfigured(false);
+    setWatchedList(getWatchedLocal());
+    setSavedCount(getRecentReports().length);
+  };
+
+  const handleDeleteCloudReport = async (id: string) => {
+    const res = await fetch(`/api/my-reports/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setCloudReports((prev) => prev.filter((item) => item.id !== id));
+    }
   };
 
   const watchedUrls = useMemo(
@@ -267,6 +392,9 @@ export default function Home() {
       setData(enriched);
       saveReport(enriched);
       setSavedCount(getRecentReports().length);
+      if (user && result.savedToCloud) {
+        void loadCloudReports();
+      }
     } catch (err: unknown) {
       console.error("[Analysis Error]:", err);
       setError(
@@ -310,15 +438,21 @@ export default function Home() {
     }
   };
 
+  const effectiveSavedCount = user ? cloudReports.length : savedCount;
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Hero Scrim wrapping Header + Landing Hero */}
       <div className="hero-scrim w-full">
         <Header
           onOpenHistory={() => setIsHistoryOpen(true)}
-          savedCount={savedCount}
+          savedCount={effectiveSavedCount}
           onOpenRadar={() => setIsRadarOpen(true)}
           watchedCount={watchedList.length}
+          user={user}
+          authLoading={authLoading}
+          onSignInGoogle={handleSignInGoogle}
+          onSignOut={handleSignOut}
           onNavigateAnalyzer={scrollToAnalyzer}
           onNavigateAnalytics={() => {
             if (data) {
@@ -430,6 +564,21 @@ export default function Home() {
 
       {/* Main Content Area */}
       <main className="flex-1 w-full">
+        {authNotice && (
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 mb-4">
+            <div className="p-3.5 rounded-2xl bg-[#ffd27a]/10 border border-[#ffd27a]/30 text-xs text-[#ffd27a] flex items-center justify-between gap-3 backdrop-blur-md">
+              <span>{authNotice}</span>
+              <button
+                type="button"
+                onClick={() => setAuthNotice(null)}
+                className="text-[#f3f6ff] hover:underline font-semibold shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Error Alert */}
         {error && (
           <div className="max-w-4xl mx-auto px-4 sm:px-6 mb-8">
@@ -483,7 +632,23 @@ export default function Home() {
                 </p>
               </div>
 
-              <div data-reveal style={{ ["--rd" as string]: "220ms" }}>
+              <div data-reveal style={{ ["--rd" as string]: "220ms" }} className="space-y-4">
+                {!authLoading && !user && (
+                  <div className="max-w-4xl mx-auto glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-[var(--line-strong)]">
+                    <p className="text-xs sm:text-sm text-[#9aa6c4]">
+                      Sign in with Google to save reports to your cloud account &amp; enable Weekly Change Radar.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleSignInGoogle}
+                      className="btn-ghost inline-flex items-center gap-2 !py-1.5 !px-3.5 text-xs font-bold !border-[#5df0a8]/35 text-[#5df0a8] hover:!bg-[#5df0a8]/15 shrink-0"
+                    >
+                      <span>Sign in with Google</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
                 <InputForm onSubmit={handleRunAnalysis} isLoading={isLoading} />
               </div>
             </section>
@@ -593,6 +758,11 @@ export default function Home() {
         onClose={() => setIsHistoryOpen(false)}
         onSelectReport={handleSelectHistoryReport}
         currentReportId={data?.id}
+        user={user}
+        cloudReports={cloudReports}
+        isLoadingCloud={loadingCloudReports}
+        onRefreshCloud={loadCloudReports}
+        onDeleteCloudReport={handleDeleteCloudReport}
       />
 
       {/* Change Radar Slide-over Drawer */}
